@@ -1,0 +1,364 @@
+import { Link, useRouterState } from '@tanstack/react-router'
+import {
+  ChartPie,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Check,
+  LayoutDashboard,
+  ListOrdered,
+  LogOut,
+  Monitor,
+  Moon,
+  Plus,
+  Settings,
+  Sun,
+  Target,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent } from '@/components/ui/dialog'
+import { EmptyState } from '@/components/ui/feedback'
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuLabel,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+  MenuTrigger,
+} from '@/components/ui/menu'
+import { useAccounts } from '@/features/accounts/api'
+import { useSession, useWorkspace } from '@/features/auth/session'
+import { useCategories } from '@/features/categories/api'
+import { TransactionForm } from '@/features/transactions/TransactionForm'
+import { formatMonth, startOfMonth, todayInJakarta } from '@/lib/dates'
+import { cn } from '@/lib/utils'
+import { useMonth } from './month'
+import { useTheme, type Theme } from './theme'
+
+const NAV: { to: string; label: string; icon: LucideIcon }[] = [
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/transactions', label: 'Transactions', icon: ListOrdered },
+  { to: '/accounts', label: 'Accounts', icon: Wallet },
+  { to: '/budgets', label: 'Budgets', icon: Target },
+  { to: '/reports', label: 'Reports', icon: ChartPie },
+  { to: '/settings', label: 'Settings', icon: Settings },
+]
+
+// Dashboard is the only exact match; the rest highlight on their prefix.
+const MOBILE_NAV = NAV.filter((n) => n.to !== '/settings' && n.to !== '/reports')
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const [addOpen, setAddOpen] = useState(false)
+
+  return (
+    <div className="bg-surface min-h-dvh lg:flex">
+      <Sidebar />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Header onAdd={() => setAddOpen(true)} />
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-24 sm:px-6 lg:pb-10">
+          {children}
+        </main>
+        <MobileNav onAdd={() => setAddOpen(true)} />
+      </div>
+      <AddTransactionDialog open={addOpen} onOpenChange={setAddOpen} />
+    </div>
+  )
+}
+
+function Brand() {
+  return (
+    <Link to="/" className="flex items-center gap-2.5 rounded-lg px-1 py-1">
+      <span className="bg-accent-strong grid size-8 shrink-0 place-items-center rounded-lg">
+        <svg viewBox="0 0 32 32" className="size-5" aria-hidden>
+          <path d="M6 20c4-6 6 2 10-4s6 2 10-4" stroke="white" strokeWidth="3" strokeLinecap="round" fill="none" />
+        </svg>
+      </span>
+      <span className="text-ink text-base font-semibold tracking-tight">Arus</span>
+    </Link>
+  )
+}
+
+function Sidebar() {
+  const { pathname } = useRouterState({ select: (s) => s.location })
+  return (
+    <aside className="border-line bg-surface-raised hidden w-60 shrink-0 border-r lg:flex lg:flex-col">
+      <div className="px-4 py-4">
+        <Brand />
+      </div>
+      <div className="px-3 pb-3">
+        <WorkspaceSwitcher />
+      </div>
+      <nav className="flex-1 space-y-0.5 px-3" aria-label="Main">
+        {NAV.map((item) => {
+          const active = item.to === '/' ? pathname === '/' : pathname.startsWith(item.to)
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              aria-current={active ? 'page' : undefined}
+              className={cn(
+                'flex items-center gap-2.5 rounded-[--radius-control] px-3 py-2 text-sm font-medium transition-colors',
+                active
+                  ? 'bg-accent-soft text-accent-ink'
+                  : 'text-ink-soft hover:bg-surface-sunken hover:text-ink',
+              )}
+            >
+              <item.icon className="size-4 shrink-0" aria-hidden />
+              {item.label}
+            </Link>
+          )
+        })}
+      </nav>
+      <div className="p-3">
+        <AccountMenu />
+      </div>
+    </aside>
+  )
+}
+
+function Header({ onAdd }: { onAdd: () => void }) {
+  const { canWrite } = useWorkspace()
+  return (
+    <header className="border-line bg-surface/85 sticky top-0 z-30 border-b backdrop-blur">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:px-6">
+        <div className="lg:hidden">
+          <Brand />
+        </div>
+        <div className="hidden lg:block">
+          <MonthSelector />
+        </div>
+        <div className="flex-1" />
+        <div className="lg:hidden">
+          <WorkspaceSwitcher compact />
+        </div>
+        {canWrite ? (
+          <Button variant="primary" size="sm" className="hidden lg:inline-flex" onClick={onAdd}>
+            <Plus aria-hidden />
+            Add transaction
+          </Button>
+        ) : null}
+        <div className="lg:hidden">
+          <AccountMenu compact />
+        </div>
+      </div>
+      <div className="border-line border-t px-4 py-2 sm:px-6 lg:hidden">
+        <MonthSelector />
+      </div>
+    </header>
+  )
+}
+
+function MonthSelector() {
+  const { month, step, isCurrent, setMonth } = useMonth()
+  return (
+    <div className="flex items-center gap-1">
+      <Button variant="ghost" size="iconSm" aria-label="Previous month" onClick={() => step(-1)}>
+        <ChevronLeft aria-hidden />
+      </Button>
+      <span className="text-ink min-w-32 text-center text-sm font-medium" aria-live="polite">
+        {formatMonth(month)}
+      </span>
+      <Button variant="ghost" size="iconSm" aria-label="Next month" onClick={() => step(1)}>
+        <ChevronRight aria-hidden />
+      </Button>
+      {!isCurrent ? (
+        <Button
+          variant="link"
+          size="sm"
+          className="ml-1"
+          onClick={() => setMonth(startOfMonth(todayInJakarta()))}
+        >
+          Today
+        </Button>
+      ) : null}
+    </div>
+  )
+}
+
+function WorkspaceSwitcher({ compact }: { compact?: boolean }) {
+  const { workspaces, active, setActive } = useWorkspace()
+  if (!active) return null
+
+  return (
+    <Menu>
+      <MenuTrigger asChild>
+        <Button
+          variant="secondary"
+          size={compact ? 'sm' : 'md'}
+          className={cn('justify-between gap-2', compact ? 'max-w-40' : 'w-full')}
+        >
+          <span className="truncate">{active.name}</span>
+          <ChevronDown className="text-ink-faint shrink-0" aria-hidden />
+        </Button>
+      </MenuTrigger>
+      <MenuContent align="start">
+        <MenuLabel>Workspaces</MenuLabel>
+        {workspaces.map((w) => (
+          <MenuItem key={w.id} onSelect={() => setActive(w.id)}>
+            <span className="flex-1 truncate">{w.name}</span>
+            <span className="text-ink-faint text-xs capitalize">{w.role}</span>
+            {w.id === active.id ? <Check className="text-accent" aria-hidden /> : null}
+          </MenuItem>
+        ))}
+        <MenuSeparator />
+        <MenuItem asChild>
+          <Link to="/settings/workspaces">
+            <Users aria-hidden />
+            Manage workspaces
+          </Link>
+        </MenuItem>
+      </MenuContent>
+    </Menu>
+  )
+}
+
+const THEME_OPTIONS: { value: Theme; label: string; icon: LucideIcon }[] = [
+  { value: 'light', label: 'Light', icon: Sun },
+  { value: 'dark', label: 'Dark', icon: Moon },
+  { value: 'system', label: 'System', icon: Monitor },
+]
+
+function AccountMenu({ compact }: { compact?: boolean }) {
+  const { email, signOut } = useSession()
+  const { theme, setTheme } = useTheme()
+  const initial = email?.[0]?.toUpperCase() ?? '?'
+
+  return (
+    <Menu>
+      <MenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size={compact ? 'iconSm' : 'md'}
+          className={cn(!compact && 'w-full justify-start gap-2')}
+          aria-label="Account menu"
+        >
+          <span className="bg-accent-soft text-accent-ink grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold">
+            {initial}
+          </span>
+          {!compact ? <span className="truncate text-sm">{email}</span> : null}
+        </Button>
+      </MenuTrigger>
+      <MenuContent align="end">
+        <MenuLabel>{email}</MenuLabel>
+        <MenuSeparator />
+        <MenuLabel>Theme</MenuLabel>
+        <MenuRadioGroup value={theme} onValueChange={(v) => setTheme(v as Theme)}>
+          {THEME_OPTIONS.map((option) => (
+            <MenuRadioItem key={option.value} value={option.value}>
+              <option.icon className="text-ink-faint size-4" aria-hidden />
+              {option.label}
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+        <MenuSeparator />
+        <MenuItem asChild>
+          <Link to="/settings">
+            <Settings aria-hidden />
+            Settings
+          </Link>
+        </MenuItem>
+        <MenuItem onSelect={() => void signOut()}>
+          <LogOut aria-hidden />
+          Sign out
+        </MenuItem>
+      </MenuContent>
+    </Menu>
+  )
+}
+
+function MobileNav({ onAdd }: { onAdd: () => void }) {
+  const { pathname } = useRouterState({ select: (s) => s.location })
+  const { canWrite } = useWorkspace()
+
+  return (
+    <nav
+      aria-label="Main"
+      className="border-line bg-surface-raised/95 fixed inset-x-0 bottom-0 z-30 flex items-stretch border-t px-1 pb-safe backdrop-blur lg:hidden"
+    >
+      {MOBILE_NAV.map((item) => {
+        const active = item.to === '/' ? pathname === '/' : pathname.startsWith(item.to)
+        return (
+          <Link
+            key={item.to}
+            to={item.to}
+            aria-current={active ? 'page' : undefined}
+            className={cn(
+              'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 pt-2 text-[11px] font-medium',
+              active ? 'text-accent-ink' : 'text-ink-soft',
+            )}
+          >
+            <item.icon className="size-5" aria-hidden />
+            {item.label}
+          </Link>
+        )
+      })}
+      {canWrite ? (
+        <button
+          type="button"
+          onClick={onAdd}
+          className="text-accent-ink flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 pt-2 text-[11px] font-medium"
+        >
+          <span className="bg-accent-strong grid size-7 place-items-center rounded-full text-white">
+            <Plus className="size-4" aria-hidden />
+          </span>
+          Add
+        </button>
+      ) : null}
+    </nav>
+  )
+}
+
+function AddTransactionDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const { active } = useWorkspace()
+  const { userId } = useSession()
+  const { month } = useMonth()
+  const isCurrentMonth = month === startOfMonth(todayInJakarta())
+  const accounts = useAccounts(active?.id ?? '')
+  const categories = useCategories(active?.id ?? '')
+
+  if (!active || !userId) return null
+
+  const usable = accounts.data ?? []
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {open ? (
+        <DialogContent title="Add transaction" description={`In ${active.name}`}>
+          {usable.length === 0 ? (
+            <EmptyState
+              icon={Wallet}
+              title="No accounts yet"
+              body="Create an account first; every transaction has to live in one."
+              action={
+                <Button variant="primary" asChild onClick={() => onOpenChange(false)}>
+                  <Link to="/accounts">Go to accounts</Link>
+                </Button>
+              }
+            />
+          ) : (
+            <TransactionForm
+              workspaceId={active.id}
+              userId={userId}
+              accounts={usable}
+              categories={categories.data ?? []}
+              defaultDate={isCurrentMonth ? undefined : month}
+              onDone={() => onOpenChange(false)}
+            />
+          )}
+        </DialogContent>
+      ) : null}
+    </Dialog>
+  )
+}

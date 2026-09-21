@@ -1,0 +1,100 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Wallet } from 'lucide-react'
+import { useState } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import { ConfirmDialog } from '@/components/ui/dialog'
+import { Badge, EmptyState, ErrorState, ProgressBar } from '@/components/ui/feedback'
+import { Field } from '@/components/ui/field'
+
+describe('ConfirmDialog', () => {
+  function Harness({ onConfirm }: { onConfirm: () => void }) {
+    const [open, setOpen] = useState(true)
+    return (
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Delete transaction?"
+        body="This cannot be undone."
+        onConfirm={onConfirm}
+      />
+    )
+  }
+
+  it('asks before destroying anything and only fires on confirm', async () => {
+    const user = userEvent.setup()
+    const onConfirm = vi.fn()
+    render(<Harness onConfirm={onConfirm} />)
+
+    expect(screen.getByRole('alertdialog', { name: 'Delete transaction?' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onConfirm).not.toHaveBeenCalled()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('runs the destructive action when confirmed', async () => {
+    const user = userEvent.setup()
+    const onConfirm = vi.fn()
+    render(<Harness onConfirm={onConfirm} />)
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(onConfirm).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('ErrorState', () => {
+  it('is announced and retryable', async () => {
+    const user = userEvent.setup()
+    const onRetry = vi.fn()
+    render(<ErrorState message="Network request failed." onRetry={onRetry} />)
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Network request failed.')
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('ProgressBar', () => {
+  it('exposes the value to assistive tech and clamps overspend', () => {
+    render(<ProgressBar value={140} tone="expense" label="Groceries budget" />)
+    const bar = screen.getByRole('progressbar', { name: 'Groceries budget' })
+    expect(bar).toHaveAttribute('aria-valuenow', '100')
+  })
+})
+
+describe('Field', () => {
+  it('ties label, error and input together', () => {
+    render(
+      <Field label="Amount" error="Enter a whole rupiah amount." required>
+        {(props) => <input {...props} />}
+      </Field>,
+    )
+    const input = screen.getByRole('textbox', { name: /Amount/ })
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(input).toHaveAccessibleDescription('Enter a whole rupiah amount.')
+  })
+})
+
+describe('meaning is never carried by colour alone', () => {
+  it('states the budget status in words next to the bar', () => {
+    render(
+      <>
+        <ProgressBar value={120} tone="expense" label="Dining budget" />
+        <Badge tone="expense">Over budget</Badge>
+      </>,
+    )
+    expect(screen.getByText('Over budget')).toBeInTheDocument()
+  })
+
+  it('gives an empty list a title, an explanation and a way forward', () => {
+    render(
+      <EmptyState
+        icon={Wallet}
+        title="No accounts yet"
+        body="Add the cash, bank and e-wallet accounts you actually use."
+        action={<button type="button">Add account</button>}
+      />,
+    )
+    expect(screen.getByRole('heading', { name: 'No accounts yet' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add account' })).toBeInTheDocument()
+  })
+})

@@ -1,0 +1,114 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Arus design tokens.
+ *
+ * Neutral surfaces carry the interface; a single teal accent carries action.
+ * Financial meaning (income / expense / transfer) always pairs its colour with
+ * a sign or an icon, so the palette is never the only signal.
+ */
+@theme {
+  --color-surface: oklch(0.99 0.002 240);
+  --color-surface-raised: oklch(1 0 0);
+  --color-surface-sunken: oklch(0.965 0.004 240);
+  --color-line: oklch(0.905 0.005 240);
+  --color-line-strong: oklch(0.84 0.007 240);
+  --color-ink: oklch(0.22 0.012 250);
+  --color-ink-soft: oklch(0.49 0.012 250);
+  --color-ink-faint: oklch(0.62 0.011 250);
+
+  --color-accent: oklch(0.56 0.1 178);
+  --color-accent-strong: oklch(0.48 0.1 178);
+  --color-accent-soft: oklch(0.955 0.025 178);
+  --color-accent-ink: oklch(0.36 0.07 178);
+
+  --color-income: oklch(0.55 0.13 158);
+  --color-income-soft: oklch(0.955 0.04 158);
+  --color-expense: oklch(0.56 0.16 25);
+  --color-expense-soft: oklch(0.96 0.03 25);
+  --color-transfer: oklch(0.56 0.1 255);
+  --color-transfer-soft: oklch(0.96 0.025 255);
+  --color-warn: oklch(0.63 0.14 75);
+  --color-warn-soft: oklch(0.96 0.05 75);
+
+  --radius-card: 0.875rem;
+  --radius-control: 0.625rem;
+
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    'Noto Sans', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+@layer theme {
+  .dark {
+    --color-surface: oklch(0.19 0.008 250);
+    --color-surface-raised: oklch(0.235 0.009 250);
+    --color-surface-sunken: oklch(0.16 0.008 250);
+    --color-line: oklch(0.31 0.01 250);
+    --color-line-strong: oklch(0.4 0.012 250);
+    --color-ink: oklch(0.95 0.004 250);
+    --color-ink-soft: oklch(0.73 0.008 250);
+    --color-ink-faint: oklch(0.58 0.009 250);
+
+    --color-accent: oklch(0.72 0.11 178);
+    --color-accent-strong: oklch(0.79 0.11 178);
+    --color-accent-soft: oklch(0.3 0.045 178);
+    --color-accent-ink: oklch(0.86 0.08 178);
+
+    --color-income: oklch(0.75 0.14 158);
+    --color-income-soft: oklch(0.29 0.05 158);
+    --color-expense: oklch(0.71 0.15 25);
+    --color-expense-soft: oklch(0.3 0.06 25);
+    --color-transfer: oklch(0.73 0.11 255);
+    --color-transfer-soft: oklch(0.3 0.05 255);
+    --color-warn: oklch(0.78 0.13 75);
+    --color-warn-soft: oklch(0.31 0.06 75);
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-surface text-ink font-sans antialiased;
+    /* Stops iOS Safari from zooming when a 16px input is focused. */
+    text-size-adjust: 100%;
+  }
+
+  /* One focus treatment everywhere, always visible. */
+  :focus-visible {
+    @apply outline-accent outline-2 outline-offset-2;
+  }
+
+  /* Tabular figures keep columns of rupiah aligned. */
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  /* Respects the iPhone home indicator on the bottom action bar. */
+  .pb-safe {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+}

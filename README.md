@@ -1,0 +1,420 @@
+# Arus
+
+A private finance-management app for a household or a small group of invited
+people. Track cash, bank and e-wallet accounts, record income, expenses and
+transfers, set monthly budgets, and read it all back on a dashboard and in
+reports. Amounts are whole Indonesian rupiah; reporting dates are resolved in
+Asia/Jakarta.
+
+Arus is **not** a bank, a payment processor, an investment adviser or an
+accounting system. It records what you tell it and adds it up correctly.
+
+---
+
+## Table of contents
+
+- [How it is built](#how-it-is-built)
+- [Setup](#setup)
+- [Google sign-in](#google-sign-in)
+- [First owner bootstrap](#first-owner-bootstrap)
+- [Inviting other people](#inviting-other-people)
+- [Running the tests](#running-the-tests)
+- [Deploy](#deploy)
+- [Free-tier limits](#free-tier-limits)
+- [Backup and restore](#backup-and-restore)
+- [Exports](#exports)
+- [What is deliberately not here](#what-is-deliberately-not-here)
+
+---
+
+## How it is built
+
+There is no application server. The browser talks to Postgres through
+Supabase's REST layer, and **Row Level Security is the backend**.
+
+```
+Browser (React SPA on Cloudflare Pages)
+   |  supabase-js, anon key only, user's JWT attached
+   v
+Supabase (PostgREST + GoTrue)
+   |  every statement runs as role `authenticated` with the caller's claims
+   v
+Postgres
+   - RLS policies on every table                (who may see/change a row)
+   - column GRANTs                              (which columns they may change)
+   - CHECK constraints + composite FKs          (what a valid row even is)
+   - SECURITY DEFINER RPCs                      (invitations, aggregates)
+```
+
+Consequences worth knowing before changing anything:
+
+- **The client is not trusted.** Workspace id, role and email from the browser
+  are inputs to a policy, never a decision. Deleting a membership row is what
+  removes access; hiding a nav link is not.
+- **Money never touches floating point.** Amounts are `bigint` in the bounded
+  `app.money_amount` domain, returned as text, and parsed by `toMoney()` in
+  `src/lib/money.ts`, which throws rather than rounding.
+- **Balances are derived, never stored.** `public.account_balances` sums
+  opening balance + income − expense ± transfers. There is no balance column
+  to drift.
+- **A transfer is one row** (`account_id` + `transfer_account_id`), so it is
+  atomic by construction and can never be half-recorded or counted as income.
+- **Summaries are computed in the database** (`report_totals`,
+  `spending_by_category`, `monthly_series`, `budget_progress`), so a figure
+  always covers every matching record, not just the page on screen.
+
+### Layout
+
+```
+src/
+  app/          router, shell, query client, theme, month context
+  components/ui vendored shadcn-style primitives (button, dialog, field, ...)
+  features/     auth, accounts, transactions, categories, budgets,
+                reports, dashboard, settings, workspaces
+  lib/          money, dates, csv, errors, supabase client
+  types/        database.ts -- generated from the schema
+supabase/migrations/  schema -> security (RLS + grants) -> RPCs -> guards
+tests/unit/     logic and component tests (jsdom)
+tests/db/       RLS/authorization tests against real Postgres (PGlite)
+e2e/            Playwright happy path
+```
+
+---
+
+## Setup
+
+Requires Node 20+ and npm. (`npm install` respects `NODE_ENV`; if your shell
+exports `NODE_ENV=production`, dev dependencies are skipped — run
+`NODE_ENV=development npm install`.)
+
+```bash
+npm install
+cp .env.example .env.local     # then fill in the two values
+npm run dev
+```
+
+`.env.local` holds only public values:
+
+| Variable | What it is |
+| --- | --- |
+| `VITE_SUPABASE_URL` | `https://<project-ref>.supabase.co` |
+| `VITE_SUPABASE_ANON_KEY` | the publishable / anon key |
+| `VITE_SITE_URL` | optional; where Google returns the user |
+
+**Never put a `service_role` or any other secret key in a `VITE_*` variable.**
+Everything prefixed `VITE_` is compiled into the JavaScript bundle and is
+readable by anyone who opens the site.
+
+### Applying the schema
+
+Hosted project:
+
+```bash
+npx supabase link --project-ref <your-project-ref>
+npx supabase db push
+```
+
+Locally (Docker required):
+
+```bash
+npm run db:start     # supabase start
+npm run db:reset     # applies migrations, then supabase/seed.sql demo data
+```
+
+`supabase/seed.sql` is fictional demo data for local work only. It is not a
+migration and is never pushed to a hosted project — keep the production app
+free of demo records.
+
+After a schema change, regenerate the types the app compiles against:
+
+```bash
+npm run db:types     # supabase gen types typescript --local > src/types/database.ts
+```
+
+---
+
+## Google sign-in
+
+1. Google Cloud Console → **APIs & Services → Credentials → Create OAuth client
+   ID → Web application**.
+2. **Authorised JavaScript origins**: `http://localhost:5173` and your
+   production origin (e.g. `https://arus.pages.dev`).
+3. **Authorised redirect URI** — this one belongs to Supabase, not to your app:
+   `https://<project-ref>.supabase.co/auth/v1/callback`
+4. Supabase dashboard → **Authentication → Providers → Google**: enable it and
+   paste the client ID and secret. The secret stays in Supabase; it never
+   enters this repository.
+5. Supabase dashboard → **Authentication → URL Configuration**:
+   - Site URL: your production origin.
+   - Additional redirect URLs: `http://localhost:5173/**` and
+     `https://<your-domain>/**`. Without the wildcard, returning to
+     `/invite/<token>` after sign-in fails.
+
+Sign-in only proves who someone is. It grants no access to any data.
+
+---
+
+## First owner bootstrap
+
+There is no "first person to sign in becomes admin" rule — that is exactly the
+hole this design avoids. Access starts with a row that only an operator with
+database access can write:
+
+```sql
+-- Supabase dashboard -> SQL editor
+insert into public.approved_emails (email, note)
+values ('you@example.com', 'first owner');
+```
+
+`public.approved_emails` has RLS enabled and **zero policies**, so it is
+unreachable from the browser with any key the app ships. Then:
+
+1. Sign in with that Google account.
+2. `bootstrap_me()` runs, sees the allowlist row, and creates your personal
+   workspace with the default categories and you as its owner.
+
+Anyone signing in without an allowlist row and without an accepted invitation
+sees "Access not granted" and can reach nothing else.
+
+To grant access to more people you have two options: add another
+`approved_emails` row (gives them their own personal workspace), or invite them
+to a shared workspace from inside the app — no dashboard access required.
+
+---
+
+## Inviting other people
+
+Owners only, from **Settings → Workspaces**:
+
+1. Enter the invitee's email and a role (owner / editor / viewer).
+2. Arus returns a one-time link. **Copy it now** — only a SHA-256 hash of the
+   token is stored, so a lost link must be reissued, not recovered. Send it
+   however you like; Arus sends no email and needs no paid mail service.
+3. The invitee signs in with Google and opens the link. `accept_invitation()`
+   checks, in one transaction: the token hash, that the invitation is not
+   expired, revoked or already used, and that the caller's **verified** email
+   matches the invited address. A mismatch is rejected — you cannot accept
+   somebody else's invitation.
+
+Roles:
+
+| | Viewer | Editor | Owner |
+| --- | --- | --- | --- |
+| Read everything in the workspace | ✓ | ✓ | ✓ |
+| Add/edit/delete transactions, accounts, categories, budgets | | ✓ | ✓ |
+| Rename the workspace, invite, change roles, remove members | | | ✓ |
+
+A workspace always keeps at least one owner: a database trigger refuses the
+demotion or removal that would empty the role, whatever the browser sends.
+Removing a member deletes their membership row, which is the row every policy
+is keyed on — their access is gone at the database, not merely hidden.
+
+---
+
+## Running the tests
+
+```bash
+npm run typecheck     # tsc -b
+npm run lint          # eslint .
+npm run test:unit     # logic + React component tests (jsdom)
+npm run test:rls      # authorization tests: real Postgres, real migrations
+npm test              # both projects
+npm run build         # production build
+npm run e2e           # Playwright happy path (see below)
+```
+
+`npm run test:rls` needs no Docker: it boots PGlite (Postgres compiled to
+WASM), applies a small shim for the Supabase-managed `auth` schema, then runs
+**the real migration files**, and exercises them as two allowlisted users with
+separate personal workspaces, a shared workspace covering owner/editor/viewer,
+an uninvited signed-in user, and a removed ex-member. The assertions are made
+through the same `authenticated` role and JWT claims PostgREST uses, so they
+describe production behaviour — including direct API requests that no UI
+control exposes.
+
+The Playwright suite runs against a **local** stack and skips itself unless you
+provide it one:
+
+```bash
+npm run db:start
+E2E_SUPABASE_URL=http://127.0.0.1:54321 \
+E2E_SUPABASE_ANON_KEY=<local anon key> \
+E2E_SUPABASE_SERVICE_ROLE_KEY=<local service role key> \
+npm run e2e
+```
+
+Google's consent screen cannot be driven by a test, so E2E signs in with a
+local email/password user and hands the resulting session to the app exactly as
+the OAuth callback would. Everything after that — RLS, RPCs, derived balances,
+the CSV download — is real. These variables are deliberately not `VITE_*` and
+must never point at production.
+
+---
+
+## Deploy
+
+Cloudflare Pages, free plan, manual steps:
+
+1. Push this repository to GitHub.
+2. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git**,
+   pick the repository.
+3. Build settings:
+   - Framework preset: **None**
+   - Build command: `npm run build`
+   - Build output directory: `dist`
+   - Node version: set `NODE_VERSION=20` (or later) as an environment variable.
+4. Environment variables (Production **and** Preview):
+   `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and optionally
+   `VITE_SITE_URL`. Nothing secret goes here — these ship in the bundle.
+5. Deploy. Note the `*.pages.dev` URL.
+6. Add that URL to Google's authorised JavaScript origins and to Supabase's
+   Site URL / additional redirect URLs (see [Google sign-in](#google-sign-in)).
+7. SPA routing: `public/_redirects` sends unknown paths to `index.html`; if a
+   deep link such as `/invite/<token>` 404s, check that file survived the build.
+8. Sign in as the bootstrapped owner and confirm the dashboard loads.
+
+Nothing here requires a paid plan, a credit card, or a custom domain.
+
+---
+
+## Free-tier limits
+
+Checked September 2026 against Supabase's pricing page and Cloudflare's Pages
+limits page. **These are the providers' numbers, not a guarantee** — they
+change, and neither free plan promises permanence. Re-read both pages before
+depending on them.
+
+**Supabase Free**
+
+| Limit | Value |
+| --- | --- |
+| Database | 500 MB per project |
+| Egress | 5 GB/month (plus 5 GB cached) |
+| Monthly active users | 50,000 |
+| File storage | 1 GB |
+| Automatic backups | **Not included** |
+| Log retention | 1 day |
+| Inactivity | project is paused after **1 week** with no activity |
+| Active projects | 2 |
+
+**Cloudflare Pages Free**
+
+| Limit | Value |
+| --- | --- |
+| Builds | 500/month, 1 concurrent, 20-minute ceiling |
+| Files per deployment | 20,000, max 25 MiB each |
+| Custom domains | 100 per project |
+| Preview deployments | unlimited |
+| Static request bandwidth | not published as a Free-plan figure |
+
+What this means in practice for a 2–10 person household:
+
+- A paused project is the failure you will actually hit. Sign in at least once
+  a week, or the API starts refusing connections and the app shows a retryable
+  error state. Unpause from the Supabase dashboard; data is not lost.
+- Arus deliberately avoids polling and realtime subscriptions and caches reads
+  for 30 seconds, so ordinary use is a few hundred requests a day — nowhere
+  near the egress ceiling.
+- **Recognising a quota problem:** the app surfaces the database's own message.
+  Repeated failures on every screen with a network or 5xx error usually mean a
+  paused project or an exhausted quota; a failure on one action with a
+  permission message is authorization working as intended. The Supabase
+  dashboard's usage page is the place to confirm.
+
+---
+
+## Backup and restore
+
+The free plan includes **no automatic backups**. Backing up is your job, and it
+takes one command.
+
+**Full backup** (schema + all data, restorable):
+
+```bash
+npx supabase db dump --db-url "$SUPABASE_DB_URL" -f backup-$(date +%F).sql --data-only
+npx supabase db dump --db-url "$SUPABASE_DB_URL" -f schema-$(date +%F).sql
+```
+
+`SUPABASE_DB_URL` is the connection string from **Project settings → Database**.
+It contains the database password: keep it out of the repository and out of
+shell history (`read -rs SUPABASE_DB_URL` works).
+
+**Restore** into a fresh project:
+
+```bash
+npx supabase db push                                  # schema from migrations
+psql "$NEW_DB_URL" -f backup-YYYY-MM-DD.sql           # then the data
+```
+
+Restore into a **staging** project first and sign in before you trust it.
+
+**A CSV export is not a backup.** The export in Reports contains transactions
+only — one workspace, one filtered range, with names resolved to text. It is
+for spreadsheets and record-keeping. It does not contain accounts, categories,
+budgets, memberships, invitations or the audit trail, and it cannot be loaded
+back into Arus.
+
+Suggested routine for a household: a full dump on the first of the month, kept
+off-site (not on the machine that holds the database password — a personal
+cloud drive or an external disk is fine), and three months of dumps retained.
+
+---
+
+## Exports
+
+**Reports → Export CSV** writes every transaction matching the current filters
+— the whole result set, not the rows on screen.
+
+Columns: `Date`, `Type`, `Amount`, `Direction`, `Account`, `To account`,
+`Category`, `Payee`, `Note`, `Created at (UTC)`.
+
+- `Date` is the transaction's calendar date in Asia/Jakarta; `Created at` is
+  the UTC audit timestamp.
+- `Amount` is always a positive whole number with no separators, so any
+  spreadsheet locale reads it as a number. `Direction` (`in`/`out`/`move`)
+  carries the sign.
+- The file is UTF-8 with a BOM and CRLF line endings (Excel-friendly), RFC 4180
+  quoted, and any cell starting with `=`, `+`, `-`, `@`, tab or CR is prefixed
+  with an apostrophe so a spreadsheet cannot execute a note somebody typed.
+
+---
+
+## Troubleshooting
+
+**`Unsupported provider: provider is not enabled` on the sign-in button.**
+The Google provider is off for your Supabase project. Dashboard →
+**Authentication → Providers → Google** → enable it, paste the OAuth client ID
+and secret from Google Cloud, save. Also confirm the redirect URI in Google is
+`https://<project-ref>.supabase.co/auth/v1/callback` and that your origin is in
+Supabase's **URL Configuration**. Full walkthrough:
+[Google sign-in](#google-sign-in).
+
+**`Cannot connect to the Docker daemon` from `npm run db:start`.**
+The Supabase CLI runs the local stack in containers, so it needs a running
+Docker daemon. Either install Docker Desktop and open it once:
+
+```bash
+brew install --cask docker && open -a Docker
+```
+
+or use a lighter daemon:
+
+```bash
+brew install colima docker && colima start
+```
+
+Then `npm run db:start`. This is only needed for `db:reset`, the demo seed and
+the Playwright suite — the app itself and `npm run test:rls` (which uses PGlite)
+need no Docker at all. A hosted project is driven with `npx supabase db push`,
+which also needs no Docker.
+
+---
+
+## What is deliberately not here
+
+Savings goals, recurring transactions, receipt uploads, debt settlement, bank
+integrations, multi-currency, and offline support. Adding one means adding a
+migration, its policies, and its authorization tests — not just a screen.
+
+Third-party analytics is not installed, by design.
+# arus-finance
