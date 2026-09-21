@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { asUser, createUser, expectDenied, type Actor, type Db } from './harness'
+import { INVITATION_COLUMNS } from '@/lib/db'
 import { buildWorld, type World } from './fixtures'
 
 const newInvite = async (
@@ -104,6 +105,19 @@ describe('invitations', () => {
       asUser(db, w.alice, (d) => d.query(`select token_hash from public.invitations`)),
     )
     expect(error.message).toMatch(/permission denied/i)
+  })
+
+  it('lets the owner read every column the app asks for', async () => {
+    await newInvite(db, w.alice, w.shared, frank.email)
+    // The exact list the client sends. A `*` here is refused outright because
+    // it would name token_hash, which is what the sharing page was hitting.
+    const rows = await asUser(db, w.alice, async (d) =>
+      (await d.query(`select ${INVITATION_COLUMNS} from public.invitations where email = $1`, [
+        frank.email,
+      ])).rows,
+    )
+    expect(rows).toHaveLength(1)
+    expect(Object.keys(rows[0]!)).toHaveLength(INVITATION_COLUMNS.split(',').length)
   })
 
   it('hides invitations from non-owners', async () => {
@@ -254,5 +268,20 @@ describe('membership rules', () => {
       )).rows,
     )
     expect(still).toHaveLength(1)
+  })
+})
+
+describe('workspace members', () => {
+  it('cannot exist without a profile, so the API can join the two', async () => {
+    const w = await buildWorld()
+    // An auth user who has never signed in: no profile row yet.
+    const ghost = await createUser(w.db, 'ghost@example.test')
+    const error = await expectDenied(() =>
+      w.db.query(
+        `insert into public.workspace_members (workspace_id, user_id, role) values ($1, $2, 'viewer')`,
+        [w.shared, ghost],
+      ),
+    )
+    expect(error.message).toMatch(/workspace_members_user_id_fkey/)
   })
 })

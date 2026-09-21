@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { qk } from '@/app/query'
-import { assertUpdated } from '@/lib/db'
+import { INVITATION_COLUMNS, assertUpdated } from '@/lib/db'
 import { supabase } from '@/lib/supabase'
 import type { Invitation, MemberRole } from '@/types/database'
 
@@ -57,7 +57,7 @@ export function useInvitations(workspaceId: string, enabled: boolean) {
     queryFn: async (): Promise<Invitation[]> => {
       const { data, error } = await supabase
         .from('invitations')
-        .select('*')
+        .select(INVITATION_COLUMNS)
         .eq('workspace_id', workspaceId)
         .order('created_at', { ascending: false })
       if (error) throw error

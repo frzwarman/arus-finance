@@ -23,3 +23,12 @@ export function unwrap<T>(result: { data: T; error: unknown }): T {
   if (result.error) throw result.error
   return result.data
 }
+
+/**
+ * The columns a client may read from public.invitations. token_hash is
+ * withheld by a column-level grant, and Postgres refuses the whole statement
+ * when a query names a column the role cannot see -- so `select('*')` on this
+ * table is not "everything visible", it is a permission error.
+ */
+export const INVITATION_COLUMNS =
+  'id, workspace_id, email, role, expires_at, accepted_at, accepted_by, revoked_at, created_by, created_at'
