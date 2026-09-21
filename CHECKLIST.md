@@ -30,15 +30,18 @@
 | Unit + component + route smoke | `npm run test:unit` | 74 pass |
 | Database authorization | `npm run test:rls` | 68 pass |
 | Production build | `npm run build` | pass |
+| Dialog stacking (real Chromium) | `npx playwright test dialog-stacking` | 4 pass |
 
 ## Not verified here
 
-- Playwright E2E — skips without a local Supabase stack; never run against a
-  hosted project.
+- Playwright E2E happy path — skips without a local Supabase stack; never run
+  against a hosted project. `e2e/dialog-stacking.spec.ts` is the exception: it
+  only needs the stylesheet, so it runs anywhere.
 - Hosted Google OAuth and a real Cloudflare Pages deployment — no cloud
   credentials were used, so production sign-in and persistence are untested.
-- Browser layout inspection at 360px and desktop widths; the glass effects and
-  the ambient background were never seen rendered, only compiled.
+- Browser layout inspection at 360px and desktop widths. Dialog geometry is
+  now asserted in Chromium at 390px and 1280px, but the glass blur, the ambient
+  wash and every other screen were still only compiled, never looked at.
 - Picking a profile photo: `fileToAvatarDataUrl` needs a real canvas, so only
   its crop maths is covered by a test.
 
@@ -48,3 +51,7 @@
   of it; lazy-load the charts first if first paint matters.
 - Adding a feature means a migration, its policies **and** a test in
   `tests/db/` — the UI is not where access is decided.
+- Custom classes go in `@layer components`, never `@layer utilities`: a custom
+  class in the utilities layer is emitted after Tailwind's own and silently
+  beats it (this is what hid every dialog). `.pb-safe` is the one exception and
+  says why in a comment.

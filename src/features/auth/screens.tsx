@@ -117,7 +117,7 @@ export function AccessNotGrantedScreen() {
   return (
     <Shell>
       <Mark />
-      <div className="glass glass-edge rounded-[--radius-card] border p-6">
+      <div className="glass glass-edge rounded-card border p-6">
         <ShieldOff className="text-ink-faint size-6" aria-hidden />
         <h1 className="text-ink mt-3 text-lg font-semibold">Access not granted</h1>
         <p className="text-ink-soft mt-2 text-sm">
@@ -147,7 +147,7 @@ export function NotConfiguredScreen() {
   return (
     <Shell>
       <Mark />
-      <div className="border-warn/40 bg-warn-soft rounded-[--radius-card] border p-6">
+      <div className="border-warn/40 bg-warn-soft rounded-card border p-6">
         <AlertTriangle className="text-warn size-6" aria-hidden />
         <h1 className="text-ink mt-3 text-lg font-semibold">Supabase is not configured</h1>
         <p className="text-ink-soft mt-2 text-sm">
@@ -167,7 +167,7 @@ export function AccessErrorScreen({ error }: { error: unknown }) {
   return (
     <Shell>
       <Mark />
-      <div className="border-expense/40 bg-expense-soft rounded-[--radius-card] border p-6">
+      <div className="border-expense/40 bg-expense-soft rounded-card border p-6">
         <AlertTriangle className="text-expense size-6" aria-hidden />
         <h1 className="text-ink mt-3 text-lg font-semibold">Could not check your access</h1>
         <p className="text-ink-soft mt-2 text-sm">{messageFor(error)}</p>

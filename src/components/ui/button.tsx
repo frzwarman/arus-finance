@@ -5,7 +5,7 @@ import type { ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
 
 const button = cva(
-  'inline-flex items-center justify-center gap-2 rounded-[--radius-control] font-medium ' +
+  'inline-flex items-center justify-center gap-2 rounded-control font-medium ' +
     'transition-colors select-none whitespace-nowrap ' +
     'disabled:pointer-events-none disabled:opacity-50 ' +
     "[&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",

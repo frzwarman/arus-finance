@@ -249,7 +249,7 @@ function SettingsLink({
   return (
     <Link
       to={to}
-      className="border-line hover:bg-surface-sunken flex items-center gap-3 rounded-[--radius-control] border p-3 transition-colors"
+      className="border-line hover:bg-surface-sunken flex items-center gap-3 rounded-control border p-3 transition-colors"
     >
       <span className="bg-surface-sunken text-ink-soft grid size-9 shrink-0 place-items-center rounded-lg">
         <Icon className="size-4" aria-hidden />

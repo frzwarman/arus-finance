@@ -5,7 +5,7 @@ export function Card({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       className={cn(
-        'glass glass-edge rounded-[--radius-card] border',
+        'glass glass-edge rounded-card border',
         className,
       )}
       {...props}

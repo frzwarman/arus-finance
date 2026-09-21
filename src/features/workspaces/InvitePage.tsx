@@ -44,7 +44,7 @@ export function InvitePage({ token }: { token: string }) {
     return (
       <AuthShell>
         <AuthMark />
-        <div className="glass glass-edge rounded-[--radius-card] border p-6">
+        <div className="glass glass-edge rounded-card border p-6">
           <CheckCircle2 className="text-income size-6" aria-hidden />
           <h1 className="text-ink mt-3 text-lg font-semibold">You are in</h1>
           <p className="text-ink-soft mt-2 text-sm">
@@ -61,7 +61,7 @@ export function InvitePage({ token }: { token: string }) {
   return (
     <AuthShell>
       <AuthMark />
-      <div className="glass glass-edge rounded-[--radius-card] border p-6">
+      <div className="glass glass-edge rounded-card border p-6">
         <h1 className="text-ink text-lg font-semibold">You have been invited</h1>
         <p className="text-ink-soft mt-2 text-sm">
           You are signed in as <span className="text-ink font-medium">{email}</span>. An invitation
@@ -72,7 +72,7 @@ export function InvitePage({ token }: { token: string }) {
         {accept.error ? (
           <div
             role="alert"
-            className="border-expense/40 bg-expense-soft mt-4 flex gap-2 rounded-[--radius-control] border p-3"
+            className="border-expense/40 bg-expense-soft mt-4 flex gap-2 rounded-control border p-3"
           >
             <ShieldOff className="text-expense size-4 shrink-0" aria-hidden />
             <p className="text-ink-soft text-sm">{messageFor(accept.error)}</p>

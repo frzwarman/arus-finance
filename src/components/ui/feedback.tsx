@@ -37,7 +37,7 @@ export function EmptyState({
   action?: ReactNode
 }) {
   return (
-    <div className="border-line flex flex-col items-center rounded-[--radius-card] border border-dashed px-6 py-12 text-center">
+    <div className="border-line flex flex-col items-center rounded-card border border-dashed px-6 py-12 text-center">
       <span className="bg-surface-sunken text-ink-faint rounded-full p-3">
         <Icon className="size-5" aria-hidden />
       </span>
@@ -61,7 +61,7 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="border-expense/40 bg-expense-soft rounded-[--radius-card] border px-4 py-5 text-center"
+      className="border-expense/40 bg-expense-soft rounded-card border px-4 py-5 text-center"
     >
       <AlertTriangle className="text-expense mx-auto size-5" aria-hidden />
       <h3 className="text-ink mt-2 text-sm font-semibold">{title}</h3>

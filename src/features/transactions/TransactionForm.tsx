@@ -162,7 +162,7 @@ export function TransactionForm({
     <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)} noValidate>
       <fieldset>
         <legend className="text-ink mb-1.5 text-sm font-medium">Type</legend>
-        <div className="bg-surface-sunken grid grid-cols-3 gap-1 rounded-[--radius-control] p-1">
+        <div className="bg-surface-sunken grid grid-cols-3 gap-1 rounded-control p-1">
           {TYPES.map((value) => {
             const meta = TYPE_META[value]
             const selected = type === value

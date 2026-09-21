@@ -114,7 +114,7 @@ function Sidebar() {
               to={item.to}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'flex items-center gap-2.5 rounded-[--radius-control] px-3 py-2 text-sm font-medium transition-colors',
+                'flex items-center gap-2.5 rounded-control px-3 py-2 text-sm font-medium transition-colors',
                 active
                   ? 'bg-accent-soft text-accent-ink'
                   : 'text-ink-soft hover:bg-surface-sunken hover:text-ink',

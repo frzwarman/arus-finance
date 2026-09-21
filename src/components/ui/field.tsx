@@ -5,7 +5,7 @@ import { useId, type ComponentProps, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 const CONTROL =
-  'w-full rounded-[--radius-control] border border-line bg-surface-raised px-3 text-ink ' +
+  'w-full rounded-control border border-line bg-surface-raised px-3 text-ink ' +
   'placeholder:text-ink-faint transition-colors ' +
   'focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-accent ' +
   'focus-visible:outline-offset-1 disabled:opacity-60 ' +
@@ -115,7 +115,7 @@ export function SelectContent({
         sideOffset={4}
         className={cn(
           'bg-surface-raised border-line z-50 max-h-72 min-w-[var(--radix-select-trigger-width)] ' +
-            'overflow-hidden rounded-[--radius-control] border shadow-lg',
+            'overflow-hidden rounded-control border shadow-lg',
           className,
         )}
         {...props}

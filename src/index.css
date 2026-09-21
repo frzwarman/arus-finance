@@ -142,16 +142,16 @@
   }
 }
 
-@layer utilities {
-  /* Respects the iPhone home indicator on the bottom action bar. */
-  .pb-safe {
-    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
-  }
-
+@layer components {
   /*
    * One glass recipe, used by cards, the header, the sidebar and dialogs.
    * backdrop-filter is progressively enhanced: browsers without it fall back
    * to the opaque raised surface, which is why the fallback comes first.
+   *
+   * Components layer, not utilities: a custom class in the utilities layer is
+   * emitted after Tailwind's own utilities at equal specificity, so
+   * `.glass-edge { position: relative }` silently beat `fixed` and dropped
+   * every dialog out of its overlay and down into the page flow.
    */
   .glass {
     background-color: var(--color-surface-raised);
@@ -200,5 +200,13 @@
 
   .dark .glass-edge::after {
     background: linear-gradient(to bottom, oklch(1 0 0 / 0.1), transparent 40%);
+  }
+}
+
+@layer utilities {
+  /* Respects the iPhone home indicator on the bottom action bar. Stays a
+     utility on purpose: it has to win over the `p-4` on the same element. */
+  .pb-safe {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
 }

@@ -11,7 +11,7 @@ export function MenuContent({ className, ...props }: ComponentProps<typeof Dropd
       <DropdownMenuPrimitive.Content
         sideOffset={6}
         className={cn(
-          'bg-surface-raised border-line z-50 min-w-52 overflow-hidden rounded-[--radius-control] ' +
+          'bg-surface-raised border-line z-50 min-w-52 overflow-hidden rounded-control ' +
             'border p-1 shadow-lg',
           className,
         )}

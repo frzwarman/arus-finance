@@ -30,7 +30,7 @@ export function DialogContent({
           'glass-strong glass-edge fixed z-50 flex flex-col border',
           'inset-x-0 bottom-0 max-h-[92dvh] rounded-t-2xl',
           'sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-h-[88dvh] sm:w-full',
-          'sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[--radius-card]',
+          'sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-card',
           className,
         )}
         {...props}
@@ -85,7 +85,7 @@ export function ConfirmDialog({
         <AlertDialogPrimitive.Content
           className={
             'glass-strong glass-edge fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] ' +
-            'max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[--radius-card] border p-5'
+            'max-w-md -translate-x-1/2 -translate-y-1/2 rounded-card border p-5'
           }
         >
           <AlertDialogPrimitive.Title className="text-ink text-base font-semibold">
