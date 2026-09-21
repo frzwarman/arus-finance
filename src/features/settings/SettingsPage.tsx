@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, Download, Tags, Users } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowRight, Camera, Download, Tags, Trash2, Users } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useTheme, type Theme } from '@/app/theme'
+import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ErrorState, Skeleton } from '@/components/ui/feedback'
@@ -10,6 +11,7 @@ import { Field, Input } from '@/components/ui/field'
 import { useSession, useWorkspace } from '@/features/auth/session'
 import { messageFor } from '@/lib/errors'
 import { useProfile, useUpdateProfile } from './api'
+import { fileToAvatarDataUrl } from './avatar'
 
 const THEMES: { value: Theme; label: string }[] = [
   { value: 'light', label: 'Light' },
@@ -25,6 +27,8 @@ export function SettingsPage() {
   const profile = useProfile(userId ?? '')
   const update = useUpdateProfile(userId ?? '')
   const [error, setError] = useState<string | null>(null)
+  const [photoError, setPhotoError] = useState<string | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
   const row = profile.data
 
   return (
@@ -38,48 +42,115 @@ export function SettingsPage() {
         <CardHeader>
           <div>
             <CardTitle>Profile</CardTitle>
-            <CardDescription>Signed in as {email}. Your email comes from Google and cannot be changed here.</CardDescription>
+            <CardDescription>
+              Signed in as {email}. Your email comes from Google and cannot be changed here.
+            </CardDescription>
           </div>
         </CardHeader>
         <CardBody>
           {profile.isPending ? <Skeleton className="h-10 w-full" /> : null}
           {profile.error ? (
-            <ErrorState message={messageFor(profile.error)} onRetry={() => void profile.refetch()} />
+            <ErrorState
+              message={messageFor(profile.error)}
+              onRetry={() => void profile.refetch()}
+            />
           ) : null}
           {row ? (
-            <form
-              className="flex flex-wrap items-end gap-3"
-              onSubmit={(event) => {
-                event.preventDefault()
-                const field = new FormData(event.currentTarget).get('display_name')
-                const trimmed = String(field ?? '').trim()
-                if (trimmed.length > 80) return setError('Keep this under 80 characters')
-                setError(null)
-                update.mutate(
-                  { displayName: trimmed, updatedAt: row.updated_at },
-                  {
-                    onSuccess: () => toast.success('Profile saved'),
-                    onError: (err) => setError(messageFor(err)),
-                  },
-                )
-              }}
-            >
-              <Field label="Display name" error={error ?? undefined} className="min-w-56 flex-1">
-                {(props) => (
-                  <Input
-                    {...props}
-                    name="display_name"
-                    key={row.id}
-                    defaultValue={row.display_name ?? ''}
-                    maxLength={80}
-                    autoComplete="name"
-                  />
-                )}
-              </Field>
-              <Button type="submit" variant="primary" loading={update.isPending}>
-                Save
-              </Button>
-            </form>
+            <div className="flex flex-wrap items-start gap-5">
+              <div className="flex flex-col items-center gap-2">
+                <Avatar
+                  src={row.avatar_url}
+                  name={row.display_name}
+                  email={email}
+                  className="size-16 text-lg"
+                />
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*"
+                  aria-label="Profile photo"
+                  className="sr-only"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0]
+                    event.target.value = ''
+                    if (!file) return
+                    setPhotoError(null)
+                    void fileToAvatarDataUrl(file)
+                      .then((avatarUrl) =>
+                        update.mutateAsync({
+                          avatarUrl,
+                          updatedAt: row.updated_at,
+                        }),
+                      )
+                      .then(() => toast.success('Photo updated'))
+                      .catch((err) => setPhotoError(messageFor(err)))
+                  }}
+                />
+                <div className="flex items-center gap-1">
+                  <Button variant="secondary" size="sm" onClick={() => fileRef.current?.click()}>
+                    <Camera aria-hidden />
+                    Photo
+                  </Button>
+                  {row.avatar_url ? (
+                    <Button
+                      variant="ghost"
+                      size="iconSm"
+                      aria-label="Remove photo"
+                      onClick={() => {
+                        setPhotoError(null)
+                        update.mutate(
+                          { avatarUrl: null, updatedAt: row.updated_at },
+                          {
+                            onSuccess: () => toast.success('Photo removed'),
+                            onError: (err) => setPhotoError(messageFor(err)),
+                          },
+                        )
+                      }}
+                    >
+                      <Trash2 aria-hidden />
+                    </Button>
+                  ) : null}
+                </div>
+                {photoError ? (
+                  <p role="alert" className="text-expense max-w-40 text-center text-xs">
+                    {photoError}
+                  </p>
+                ) : null}
+              </div>
+              <form
+                className="flex min-w-56 flex-1 flex-wrap items-end gap-3"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  const field = new FormData(event.currentTarget).get('display_name')
+                  const trimmed = String(field ?? '').trim()
+                  if (trimmed.length > 80) return setError('Keep this under 80 characters')
+                  setError(null)
+                  update.mutate(
+                    { displayName: trimmed || null, updatedAt: row.updated_at },
+                    {
+                      onSuccess: () => toast.success('Profile saved'),
+                      onError: (err) => setError(messageFor(err)),
+                    },
+                  )
+                }}
+              >
+                <Field label="Display name" error={error ?? undefined} className="min-w-56 flex-1">
+                  {(props) => (
+                    <Input
+                      {...props}
+                      name="display_name"
+                      key={row.id}
+                      defaultValue={row.display_name ?? ''}
+                      maxLength={80}
+                      autoComplete="name"
+                    />
+                  )}
+                </Field>
+                <Button type="submit" variant="primary" loading={update.isPending}>
+                  Save
+                </Button>
+              </form>
+            </div>
           ) : null}
         </CardBody>
       </Card>

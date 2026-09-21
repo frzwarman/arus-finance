@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, ListOrdered, Target, Wallet } from 'lucide-react'
+import { ArrowRight, ListOrdered, Target } from 'lucide-react'
 import { useMemo } from 'react'
 import {
   Bar,
@@ -27,11 +27,12 @@ import { useTransactionTotals, useTransactions, type TxFilters } from '@/feature
 import { formatDate, formatMonth, monthRange } from '@/lib/dates'
 import { messageFor } from '@/lib/errors'
 import { formatCompact, formatIDR, percentOf } from '@/lib/money'
+import { Onboarding } from './Onboarding'
 
 const FALLBACK_COLORS = ['#0d9488', '#0ea5e9', '#f59e0b', '#ef4444', '#8b5cf6', '#22c55e', '#64748b']
 
 export function DashboardPage() {
-  const { active } = useWorkspace()
+  const { active, canWrite } = useWorkspace()
   const { month } = useMonth()
   const workspaceId = active?.id ?? ''
   const range = monthRange(month)
@@ -71,6 +72,16 @@ export function DashboardPage() {
           void accounts.refetch()
           void totals.refetch()
         }}
+      />
+    )
+  }
+
+  if (accounts.data?.length === 0) {
+    return (
+      <Onboarding
+        workspaceId={workspaceId}
+        workspaceName={active?.name ?? 'this workspace'}
+        canWrite={canWrite}
       />
     )
   }
@@ -157,18 +168,6 @@ export function DashboardPage() {
           </CardHeader>
           <CardBody className="space-y-2">
             {accounts.isPending ? <Skeleton className="h-32 w-full" /> : null}
-            {accounts.data?.length === 0 ? (
-              <EmptyState
-                icon={Wallet}
-                title="No accounts yet"
-                body="Add an account to start tracking money."
-                action={
-                  <Button variant="primary" size="sm" asChild>
-                    <Link to="/accounts">Add account</Link>
-                  </Button>
-                }
-              />
-            ) : null}
             {accounts.data?.slice(0, 7).map((account) => (
               <div key={account.id} className="flex items-center justify-between gap-3">
                 <span className="text-ink truncate text-sm">{account.name}</span>

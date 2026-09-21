@@ -65,6 +65,10 @@ test('a new member can set up their money and read it back', async ({ page }) =>
   // --- signed in, and the personal workspace exists -------------------------
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
 
+  // --- first run shows onboarding, not an empty dashboard -------------------
+  await expect(page.getByRole('heading', { name: 'Welcome to Arus' })).toBeVisible()
+  await expect(page.getByText('See where your money flows')).toBeVisible()
+
   // --- two accounts --------------------------------------------------------
   await page.getByRole('link', { name: 'Accounts' }).click()
   for (const [name, opening] of [
@@ -134,6 +138,11 @@ test('a new member can set up their money and read it back', async ({ page }) =>
   await page.getByRole('button', { name: 'Export CSV' }).click()
   const file = await download
   expect(file.suggestedFilename()).toMatch(/^arus-.*\.csv$/)
+
+  // --- theme switch --------------------------------------------------------
+  await page.getByRole('button', { name: 'Account menu' }).first().click()
+  await page.getByRole('menuitemradio', { name: 'Dark' }).click()
+  await expect(page.locator('html')).toHaveClass(/dark/)
 
   await admin.from('approved_emails').delete().eq('email', EMAIL)
 })

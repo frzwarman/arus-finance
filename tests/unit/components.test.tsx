@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/dialog'
 import { Badge, EmptyState, ErrorState, ProgressBar } from '@/components/ui/feedback'
 import { Field } from '@/components/ui/field'
@@ -96,5 +97,23 @@ describe('meaning is never carried by colour alone', () => {
     )
     expect(screen.getByRole('heading', { name: 'No accounts yet' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Add account' })).toBeInTheDocument()
+  })
+})
+
+describe('Button asChild', () => {
+  it('slots onto a link instead of throwing', () => {
+    render(
+      <Button variant="link" asChild>
+        <a href="/transactions">See all</a>
+      </Button>,
+    )
+    const link = screen.getByRole('link', { name: 'See all' })
+    expect(link).toHaveAttribute('href', '/transactions')
+    expect(link.className).toContain('inline-flex')
+  })
+
+  it('still shows the spinner on a real button', () => {
+    render(<Button loading>Save</Button>)
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('aria-busy', 'true')
   })
 })

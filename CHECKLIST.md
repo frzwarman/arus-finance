@@ -16,14 +16,18 @@
 - [x] **M5 — Hardening.** Unit + component tests, database authorization tests,
       Playwright happy path, demo seed, README (setup, OAuth, bootstrap, deploy,
       free-tier limits, backup/restore).
+- [x] **M6 — Interface pass.** Glass surfaces with an opaque fallback, ambient
+      background, light/dark, motion route + list transitions (honouring
+      `prefers-reduced-motion`), tagline, first-run onboarding, profile
+      pictures, and route-level smoke tests that mount every screen.
 
 ## Verified on the last pass
 
 | Check | Command | Result |
 | --- | --- | --- |
 | Typecheck | `npm run typecheck` | pass |
-| Lint | `npm run lint` | pass (0 errors, 11 warnings) |
-| Unit + component | `npm run test:unit` | 52 pass |
+| Lint | `npm run lint` | pass (0 errors, 12 warnings) |
+| Unit + component + route smoke | `npm run test:unit` | 74 pass |
 | Database authorization | `npm run test:rls` | 68 pass |
 | Production build | `npm run build` | pass |
 
@@ -33,11 +37,14 @@
   hosted project.
 - Hosted Google OAuth and a real Cloudflare Pages deployment — no cloud
   credentials were used, so production sign-in and persistence are untested.
-- Browser layout inspection at 360px and desktop widths.
+- Browser layout inspection at 360px and desktop widths; the glass effects and
+  the ambient background were never seen rendered, only compiled.
+- Picking a profile photo: `fileToAvatarDataUrl` needs a real canvas, so only
+  its crop maths is covered by a test.
 
 ## If picking this up again
 
-- The build is one 1.6 MB chunk (~460 kB gzipped). Recharts is most of it; lazy-
-  load the charts if first paint matters.
+- The build is one 1.8 MB chunk (~516 kB gzipped). Recharts and Motion are most
+  of it; lazy-load the charts first if first paint matters.
 - Adding a feature means a migration, its policies **and** a test in
   `tests/db/` — the UI is not where access is decided.

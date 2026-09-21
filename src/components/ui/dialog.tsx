@@ -9,7 +9,7 @@ export const Dialog = DialogPrimitive.Root
 export const DialogTrigger = DialogPrimitive.Trigger
 export const DialogClose = DialogPrimitive.Close
 
-const OVERLAY = 'fixed inset-0 z-40 bg-black/45 backdrop-blur-[1px]'
+const OVERLAY = 'fixed inset-0 z-40 bg-black/40 backdrop-blur-sm'
 
 /**
  * On phones this slides up from the bottom as a sheet; on desktop it is a
@@ -27,7 +27,7 @@ export function DialogContent({
       <DialogPrimitive.Overlay className={OVERLAY} />
       <DialogPrimitive.Content
         className={cn(
-          'bg-surface-raised border-line fixed z-50 flex flex-col border shadow-xl',
+          'glass-strong glass-edge fixed z-50 flex flex-col border',
           'inset-x-0 bottom-0 max-h-[92dvh] rounded-t-2xl',
           'sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-h-[88dvh] sm:w-full',
           'sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[--radius-card]',
@@ -84,8 +84,8 @@ export function ConfirmDialog({
         <AlertDialogPrimitive.Overlay className={OVERLAY} />
         <AlertDialogPrimitive.Content
           className={
-            'bg-surface-raised border-line fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] ' +
-            'max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[--radius-card] border p-5 shadow-xl'
+            'glass-strong glass-edge fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] ' +
+            'max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[--radius-card] border p-5'
           }
         >
           <AlertDialogPrimitive.Title className="text-ink text-base font-semibold">

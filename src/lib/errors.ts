@@ -28,6 +28,12 @@ export function messageFor(error: unknown, fallback = 'Something went wrong.'): 
   if (!error) return fallback
   const e = error as MaybeError
 
+  // Setup mistake, not a user mistake: GoTrue returns this when the Google
+  // provider has not been enabled for the project. Say what to do about it.
+  if (e.message?.includes('provider is not enabled')) {
+    return 'Google sign-in is not enabled for this Supabase project. An operator must enable it under Authentication -> Providers -> Google.'
+  }
+
   // Errors we raise ourselves already read as sentences; prefer them.
   if (e.message && /^[A-Z]/.test(e.message) && !e.message.includes('violates')) {
     return e.message

@@ -37,8 +37,12 @@ export type Database = {
           theme: 'light' | 'dark' | 'system'
         } & Timestamps
         Insert: never
-        // Only display_name and theme are granted at the column level.
-        Update: { display_name?: string | null; theme?: 'light' | 'dark' | 'system' }
+        // Only display_name, avatar_url and theme are granted at the column level.
+        Update: {
+          display_name?: string | null
+          avatar_url?: string | null
+          theme?: 'light' | 'dark' | 'system'
+        }
         Relationships: []
       }
       workspaces: {

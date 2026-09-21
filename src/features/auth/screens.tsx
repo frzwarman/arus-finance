@@ -47,7 +47,7 @@ export function SignInScreen({ next }: { next?: string }) {
   return (
     <Shell>
       <Mark />
-      <h1 className="text-ink text-2xl font-semibold tracking-tight">Sign in to Arus</h1>
+      <h1 className="text-ink text-2xl font-semibold tracking-tight">See where your money flows</h1>
       <p className="text-ink-soft mt-2 text-sm">
         Arus is private. Signing in confirms who you are; access to a workspace is granted
         separately by an owner.
@@ -117,7 +117,7 @@ export function AccessNotGrantedScreen() {
   return (
     <Shell>
       <Mark />
-      <div className="border-line bg-surface-raised rounded-[--radius-card] border p-6">
+      <div className="glass glass-edge rounded-[--radius-card] border p-6">
         <ShieldOff className="text-ink-faint size-6" aria-hidden />
         <h1 className="text-ink mt-3 text-lg font-semibold">Access not granted</h1>
         <p className="text-ink-soft mt-2 text-sm">

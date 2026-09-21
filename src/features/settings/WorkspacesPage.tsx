@@ -1,6 +1,7 @@
 import { Check, Copy, Plus, Trash2, UserPlus, Users } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ConfirmDialog, Dialog, DialogContent } from '@/components/ui/dialog'
@@ -168,6 +169,11 @@ export function WorkspacesPage() {
                   const lastOwner = member.role === 'owner' && owners === 1
                   return (
                     <li key={member.userId} className="flex flex-wrap items-center gap-3 py-2.5">
+                      <Avatar
+                        src={member.avatarUrl}
+                        name={member.displayName}
+                        email={member.email}
+                      />
                       <div className="min-w-40 flex-1">
                         <p className="text-ink truncate text-sm font-medium">
                           {member.displayName ?? member.email}

@@ -18,7 +18,9 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
+import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { EmptyState } from '@/components/ui/feedback'
@@ -35,6 +37,7 @@ import {
 import { useAccounts } from '@/features/accounts/api'
 import { useSession, useWorkspace } from '@/features/auth/session'
 import { useCategories } from '@/features/categories/api'
+import { useProfile } from '@/features/settings/api'
 import { TransactionForm } from '@/features/transactions/TransactionForm'
 import { formatMonth, startOfMonth, todayInJakarta } from '@/lib/dates'
 import { cn } from '@/lib/utils'
@@ -55,15 +58,23 @@ const MOBILE_NAV = NAV.filter((n) => n.to !== '/settings' && n.to !== '/reports'
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [addOpen, setAddOpen] = useState(false)
+  const { pathname } = useRouterState({ select: (s) => s.location })
+  const reduceMotion = useReducedMotion()
 
   return (
     <div className="bg-surface min-h-dvh lg:flex">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <Header onAdd={() => setAddOpen(true)} />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-24 sm:px-6 lg:pb-10">
+        <motion.main
+          key={pathname}
+          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.18, ease: 'easeOut' }}
+          className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-24 sm:px-6 lg:pb-10"
+        >
           {children}
-        </main>
+        </motion.main>
         <MobileNav onAdd={() => setAddOpen(true)} />
       </div>
       <AddTransactionDialog open={addOpen} onOpenChange={setAddOpen} />
@@ -87,7 +98,7 @@ function Brand() {
 function Sidebar() {
   const { pathname } = useRouterState({ select: (s) => s.location })
   return (
-    <aside className="border-line bg-surface-raised hidden w-60 shrink-0 border-r lg:flex lg:flex-col">
+    <aside className="glass sticky top-0 hidden h-dvh w-60 shrink-0 border-r lg:flex lg:flex-col">
       <div className="px-4 py-4">
         <Brand />
       </div>
@@ -125,7 +136,7 @@ function Sidebar() {
 function Header({ onAdd }: { onAdd: () => void }) {
   const { canWrite } = useWorkspace()
   return (
-    <header className="border-line bg-surface/85 sticky top-0 z-30 border-b backdrop-blur">
+    <header className="glass sticky top-0 z-30 border-b">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:px-6">
         <div className="lg:hidden">
           <Brand />
@@ -225,9 +236,10 @@ const THEME_OPTIONS: { value: Theme; label: string; icon: LucideIcon }[] = [
 ]
 
 function AccountMenu({ compact }: { compact?: boolean }) {
-  const { email, signOut } = useSession()
+  const { userId, email, signOut } = useSession()
   const { theme, setTheme } = useTheme()
-  const initial = email?.[0]?.toUpperCase() ?? '?'
+  const profile = useProfile(userId ?? '')
+  const name = profile.data?.display_name ?? null
 
   return (
     <Menu>
@@ -238,14 +250,20 @@ function AccountMenu({ compact }: { compact?: boolean }) {
           className={cn(!compact && 'w-full justify-start gap-2')}
           aria-label="Account menu"
         >
-          <span className="bg-accent-soft text-accent-ink grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold">
-            {initial}
-          </span>
-          {!compact ? <span className="truncate text-sm">{email}</span> : null}
+          <Avatar
+            src={profile.data?.avatar_url}
+            name={name}
+            email={email}
+            className="size-6 text-[10px]"
+          />
+          {!compact ? <span className="truncate text-sm">{name ?? email}</span> : null}
         </Button>
       </MenuTrigger>
       <MenuContent align="end">
-        <MenuLabel>{email}</MenuLabel>
+        <MenuLabel>
+          <span className="block truncate">{name ?? email}</span>
+          {name ? <span className="text-ink-faint block truncate font-normal">{email}</span> : null}
+        </MenuLabel>
         <MenuSeparator />
         <MenuLabel>Theme</MenuLabel>
         <MenuRadioGroup value={theme} onValueChange={(v) => setTheme(v as Theme)}>
@@ -279,7 +297,7 @@ function MobileNav({ onAdd }: { onAdd: () => void }) {
   return (
     <nav
       aria-label="Main"
-      className="border-line bg-surface-raised/95 fixed inset-x-0 bottom-0 z-30 flex items-stretch border-t px-1 pb-safe backdrop-blur lg:hidden"
+      className="glass-strong fixed inset-x-0 bottom-0 z-30 flex items-stretch border-t px-1 pb-safe lg:hidden"
     >
       {MOBILE_NAV.map((item) => {
         const active = item.to === '/' ? pathname === '/' : pathname.startsWith(item.to)

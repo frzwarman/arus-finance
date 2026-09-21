@@ -33,6 +33,15 @@
   --color-warn: oklch(0.63 0.14 75);
   --color-warn-soft: oklch(0.96 0.05 75);
 
+  /* Glass: a translucent pane over the ambient background wash. The alpha is
+     high enough that text on it keeps AA contrast even where the wash is
+     strongest -- glass is decoration, never a contrast trade. */
+  --color-glass: oklch(1 0 0 / 0.72);
+  --color-glass-strong: oklch(1 0 0 / 0.86);
+  --color-glass-line: oklch(1 0 0 / 0.65);
+  --shadow-glass: 0 1px 2px oklch(0.2 0.02 250 / 0.04), 0 8px 24px -12px oklch(0.2 0.02 250 / 0.14);
+  --shadow-glass-lg: 0 2px 4px oklch(0.2 0.02 250 / 0.05), 0 24px 56px -20px oklch(0.2 0.02 250 / 0.22);
+
   --radius-card: 0.875rem;
   --radius-control: 0.625rem;
 
@@ -66,6 +75,12 @@
     --color-transfer-soft: oklch(0.3 0.05 255);
     --color-warn: oklch(0.78 0.13 75);
     --color-warn-soft: oklch(0.31 0.06 75);
+
+    --color-glass: oklch(0.26 0.01 250 / 0.66);
+    --color-glass-strong: oklch(0.26 0.01 250 / 0.84);
+    --color-glass-line: oklch(0.72 0.02 250 / 0.14);
+    --shadow-glass: 0 1px 2px oklch(0 0 0 / 0.3), 0 8px 24px -12px oklch(0 0 0 / 0.5);
+    --shadow-glass-lg: 0 2px 4px oklch(0 0 0 / 0.35), 0 24px 56px -20px oklch(0 0 0 / 0.6);
   }
 }
 
@@ -82,6 +97,27 @@
     @apply bg-surface text-ink font-sans antialiased;
     /* Stops iOS Safari from zooming when a 16px input is focused. */
     text-size-adjust: 100%;
+  }
+
+  /* Ambient wash the glass panes sit on. Fixed and non-interactive, so it
+     costs one paint and never affects layout or hit-testing. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(60rem 40rem at 12% -10%, oklch(0.56 0.1 178 / 0.13), transparent 60%),
+      radial-gradient(48rem 36rem at 92% 4%, oklch(0.56 0.1 255 / 0.1), transparent 62%),
+      radial-gradient(52rem 40rem at 50% 108%, oklch(0.55 0.13 158 / 0.08), transparent 60%);
+  }
+
+  .dark body::before {
+    background:
+      radial-gradient(60rem 40rem at 12% -10%, oklch(0.72 0.11 178 / 0.12), transparent 60%),
+      radial-gradient(48rem 36rem at 92% 4%, oklch(0.73 0.11 255 / 0.1), transparent 62%),
+      radial-gradient(52rem 40rem at 50% 108%, oklch(0.75 0.14 158 / 0.07), transparent 60%);
   }
 
   /* One focus treatment everywhere, always visible. */
@@ -110,5 +146,59 @@
   /* Respects the iPhone home indicator on the bottom action bar. */
   .pb-safe {
     padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  /*
+   * One glass recipe, used by cards, the header, the sidebar and dialogs.
+   * backdrop-filter is progressively enhanced: browsers without it fall back
+   * to the opaque raised surface, which is why the fallback comes first.
+   */
+  .glass {
+    background-color: var(--color-surface-raised);
+    border-color: var(--color-line);
+    box-shadow: var(--shadow-glass);
+  }
+
+  .glass-strong {
+    background-color: var(--color-surface-raised);
+    border-color: var(--color-line);
+    box-shadow: var(--shadow-glass-lg);
+  }
+
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .glass {
+      background-color: var(--color-glass);
+      border-color: var(--color-glass-line);
+      -webkit-backdrop-filter: blur(16px) saturate(1.5);
+      backdrop-filter: blur(16px) saturate(1.5);
+    }
+
+    .glass-strong {
+      background-color: var(--color-glass-strong);
+      border-color: var(--color-glass-line);
+      -webkit-backdrop-filter: blur(24px) saturate(1.6);
+      backdrop-filter: blur(24px) saturate(1.6);
+    }
+  }
+
+  /* Hairline highlight along the top edge -- what makes a pane read as glass
+     rather than as a flat translucent box. */
+  .glass-edge {
+    position: relative;
+  }
+
+  .glass-edge::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(to bottom, oklch(1 0 0 / 0.5), transparent 40%);
+    mask-image: linear-gradient(to bottom, black, transparent 40%);
+    opacity: 0.6;
+  }
+
+  .dark .glass-edge::after {
+    background: linear-gradient(to bottom, oklch(1 0 0 / 0.1), transparent 40%);
   }
 }

@@ -43,9 +43,18 @@ export function Button({
   children,
   ...props
 }: ButtonProps) {
-  const Comp = asChild ? Slot : 'button'
+  // Slot accepts exactly one element child, so the spinner can only be added
+  // on the real <button>. asChild is used for links, which never load.
+  if (asChild) {
+    return (
+      <Slot className={cn(button({ variant, size }), className)} {...props}>
+        {children}
+      </Slot>
+    )
+  }
+
   return (
-    <Comp
+    <button
       className={cn(button({ variant, size }), className)}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
@@ -53,7 +62,7 @@ export function Button({
     >
       {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
       {children}
-    </Comp>
+    </button>
   )
 }
 

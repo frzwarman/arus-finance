@@ -72,7 +72,7 @@ const inviteRoute = createRoute({
   },
 })
 
-const routeTree = rootRoute.addChildren([
+export const routeTree = rootRoute.addChildren([
   inviteRoute,
   appRoute.addChildren([
     route('/', DashboardPage),

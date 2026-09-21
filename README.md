@@ -1,4 +1,4 @@
-# Arus
+# Arus — see where your money flows
 
 A private finance-management app for a household or a small group of invited
 people. Track cash, bank and e-wallet accounts, record income, expenses and
@@ -8,6 +8,11 @@ Asia/Jakarta.
 
 Arus is **not** a bank, a payment processor, an investment adviser or an
 accounting system. It records what you tell it and adds it up correctly.
+
+The interface is a translucent "glass" layer over an ambient background, with
+light, dark and system themes, a first-run onboarding screen, profile pictures,
+short Motion transitions that stop when the operating system asks for reduced
+motion, and a layout that works from a 360px phone upwards.
 
 ---
 
@@ -74,7 +79,7 @@ src/
   lib/          money, dates, csv, errors, supabase client
   types/        database.ts -- generated from the schema
 supabase/migrations/  schema -> security (RLS + grants) -> RPCs -> guards
-tests/unit/     logic and component tests (jsdom)
+tests/unit/     logic, component and route smoke tests (jsdom)
 tests/db/       RLS/authorization tests against real Postgres (PGlite)
 e2e/            Playwright happy path
 ```

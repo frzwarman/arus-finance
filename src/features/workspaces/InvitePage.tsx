@@ -44,7 +44,7 @@ export function InvitePage({ token }: { token: string }) {
     return (
       <AuthShell>
         <AuthMark />
-        <div className="border-line bg-surface-raised rounded-[--radius-card] border p-6">
+        <div className="glass glass-edge rounded-[--radius-card] border p-6">
           <CheckCircle2 className="text-income size-6" aria-hidden />
           <h1 className="text-ink mt-3 text-lg font-semibold">You are in</h1>
           <p className="text-ink-soft mt-2 text-sm">
@@ -61,7 +61,7 @@ export function InvitePage({ token }: { token: string }) {
   return (
     <AuthShell>
       <AuthMark />
-      <div className="border-line bg-surface-raised rounded-[--radius-card] border p-6">
+      <div className="glass glass-edge rounded-[--radius-card] border p-6">
         <h1 className="text-ink text-lg font-semibold">You have been invited</h1>
         <p className="text-ink-soft mt-2 text-sm">
           You are signed in as <span className="text-ink font-medium">{email}</span>. An invitation

@@ -205,7 +205,7 @@ function AccountCard({
   )
 }
 
-function AccountDialog({
+export function AccountDialog({
   open,
   onOpenChange,
   workspaceId,
