@@ -4,6 +4,7 @@ import { Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { MonthPicker } from '@/app/AppShell'
+import { ThemeProvider, useTheme } from '@/app/theme'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/dialog'
 import { Badge, EmptyState, ErrorState, ListSkeleton, ProgressBar } from '@/components/ui/feedback'
@@ -194,5 +195,33 @@ describe('AmountInput', () => {
     const input = screen.getByRole('textbox', { name: 'Amount' }) as HTMLInputElement
     await user.type(input, '1500,5')
     expect(input.value).toBe('1.500,5')
+  })
+})
+
+describe('ThemeProvider', () => {
+  it('keeps the browser chrome colour in step with the app theme', async () => {
+    const user = userEvent.setup()
+    const meta = document.createElement('meta')
+    meta.name = 'theme-color'
+    document.head.append(meta)
+    localStorage.removeItem('arus.theme')
+
+    function Toggle() {
+      const { setTheme } = useTheme()
+      return <button onClick={() => setTheme('light')}>Light</button>
+    }
+    render(
+      <ThemeProvider>
+        <Toggle />
+      </ThemeProvider>,
+    )
+    // Dark by default, even with no OS preference for it.
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
+    expect(meta.content).toBe('#0f1f1d')
+
+    await user.click(screen.getByRole('button', { name: 'Light' }))
+    expect(document.documentElement.classList.contains('dark')).toBe(false)
+    expect(meta.content).toBe('#f4faf8')
+    meta.remove()
   })
 })

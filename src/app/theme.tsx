@@ -34,6 +34,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const apply = () => {
       const dark = theme === 'dark' || (theme === 'system' && media.matches)
       document.documentElement.classList.toggle('dark', dark)
+      // Installed on a phone, this is the status bar and task-switcher colour.
+      document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute('content', dark ? '#0f1f1d' : '#f4faf8')
     }
     apply()
     if (theme !== 'system') return
