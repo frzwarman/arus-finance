@@ -15,7 +15,7 @@ function Shell({ children }: { children: ReactNode }) {
 function Mark() {
   return (
     <div className="mb-6 flex items-center gap-2.5">
-      <span className="bg-accent-strong grid size-9 place-items-center rounded-xl">
+      <span className="brand-tile grid size-9 place-items-center rounded-xl">
         <svg viewBox="0 0 32 32" className="size-6" aria-hidden>
           <path
             d="M6 20c4-6 6 2 10-4s6 2 10-4"

@@ -10,47 +10,48 @@
  * a sign or an icon, so the palette is never the only signal.
  */
 @theme {
-  /* Lilac paper and violet ink. The ink is a real colour, never a tinted
-     black, so type sits in the same world as the wash behind it. */
-  --color-surface: oklch(0.975 0.014 300);
-  --color-surface-raised: oklch(0.995 0.005 300);
-  --color-surface-sunken: oklch(0.94 0.03 300);
-  --color-line: oklch(0.88 0.035 300);
-  --color-line-strong: oklch(0.8 0.05 300);
-  --color-ink: oklch(0.25 0.09 300);
-  --color-ink-soft: oklch(0.48 0.07 300);
-  --color-ink-faint: oklch(0.62 0.05 300);
+  /* Paper with a faint mint cast and deep-teal ink, both pulled from the
+     logo: the ink is the wordmark's forest teal, never a tinted black. */
+  --color-surface: oklch(0.978 0.008 175);
+  --color-surface-raised: oklch(0.995 0.003 175);
+  --color-surface-sunken: oklch(0.945 0.018 175);
+  --color-line: oklch(0.89 0.025 175);
+  --color-line-strong: oklch(0.81 0.035 175);
+  --color-ink: oklch(0.27 0.045 175);
+  --color-ink-soft: oklch(0.48 0.045 175);
+  --color-ink-faint: oklch(0.62 0.04 175);
 
-  /* Ultraviolet: the one colour that means "do something". */
-  --color-accent: oklch(0.58 0.24 300);
-  --color-accent-strong: oklch(0.5 0.25 300);
-  --color-accent-soft: oklch(0.93 0.06 300);
-  --color-accent-ink: oklch(0.42 0.2 300);
+  /* Teal from the mark: the one colour that means "do something". */
+  --color-accent: oklch(0.62 0.13 172);
+  --color-accent-strong: oklch(0.5 0.11 172);
+  --color-accent-soft: oklch(0.93 0.05 172);
+  --color-accent-ink: oklch(0.4 0.09 172);
 
   /* Money pairs colour with a sign or an icon everywhere it appears, so
-     these only need to be three unmistakably different things. Lightness
-     stays around 0.55 so they still pass as small text on the paper. */
-  --color-income: oklch(0.55 0.18 145);
-  --color-income-soft: oklch(0.94 0.08 145);
-  --color-expense: oklch(0.58 0.21 20);
-  --color-expense-soft: oklch(0.94 0.05 20);
-  --color-transfer: oklch(0.56 0.15 240);
-  --color-transfer-soft: oklch(0.94 0.05 240);
-  --color-warn: oklch(0.65 0.16 65);
-  --color-warn-soft: oklch(0.95 0.06 65);
+     these only need to be three unmistakably different things. Income sits
+     on the leafy side of green so it never reads as the teal accent;
+     lightness stays around 0.55 so all three pass as small text. */
+  --color-income: oklch(0.55 0.17 138);
+  --color-income-soft: oklch(0.94 0.07 138);
+  --color-expense: oklch(0.58 0.2 22);
+  --color-expense-soft: oklch(0.94 0.05 22);
+  --color-transfer: oklch(0.56 0.14 250);
+  --color-transfer-soft: oklch(0.94 0.045 250);
+  --color-warn: oklch(0.68 0.15 75);
+  --color-warn-soft: oklch(0.95 0.06 75);
 
   /* Skeleton base and the light that sweeps across it. */
-  --color-skeleton: oklch(0.9 0.025 300);
+  --color-skeleton: oklch(0.905 0.015 175);
   --color-skeleton-sheen: oklch(1 0 0 / 0.55);
 
   /* Glass: a translucent pane over the wash. Alpha is high enough that text
-     keeps AA contrast where the wash is strongest. Shadows are violet, not
-     grey -- a grey shadow on lilac paper reads as dirt. */
+     keeps AA contrast where the wash is strongest. Shadows carry the ink's
+     hue rather than grey, so they sit in the same world as the paper. */
   --color-glass: oklch(1 0 0 / 0.66);
   --color-glass-strong: oklch(1 0 0 / 0.84);
   --color-glass-line: oklch(1 0 0 / 0.7);
-  --shadow-glass: 0 1px 2px oklch(0.3 0.12 300 / 0.06), 0 12px 32px -14px oklch(0.3 0.12 300 / 0.22);
-  --shadow-glass-lg: 0 2px 4px oklch(0.3 0.12 300 / 0.08), 0 32px 64px -24px oklch(0.3 0.12 300 / 0.35);
+  --shadow-glass: 0 1px 2px oklch(0.3 0.06 175 / 0.06), 0 12px 32px -14px oklch(0.3 0.06 175 / 0.2);
+  --shadow-glass-lg: 0 2px 4px oklch(0.3 0.06 175 / 0.08), 0 32px 64px -24px oklch(0.3 0.06 175 / 0.32);
 
   /* Radius says what a thing is: panes are soft, controls are crisp, and
      the primary action is a pill (see button.tsx). */
@@ -70,35 +71,35 @@
 
 @layer theme {
   .dark {
-    --color-surface: oklch(0.17 0.04 300);
-    --color-surface-raised: oklch(0.22 0.045 300);
-    --color-surface-sunken: oklch(0.14 0.035 300);
-    --color-line: oklch(0.32 0.05 300);
-    --color-line-strong: oklch(0.42 0.06 300);
-    --color-ink: oklch(0.96 0.01 300);
-    --color-ink-soft: oklch(0.76 0.04 300);
-    --color-ink-faint: oklch(0.6 0.05 300);
+    --color-surface: oklch(0.17 0.02 180);
+    --color-surface-raised: oklch(0.22 0.022 180);
+    --color-surface-sunken: oklch(0.14 0.018 180);
+    --color-line: oklch(0.31 0.03 180);
+    --color-line-strong: oklch(0.41 0.035 180);
+    --color-ink: oklch(0.96 0.008 175);
+    --color-ink-soft: oklch(0.75 0.03 175);
+    --color-ink-faint: oklch(0.58 0.035 175);
 
-    --color-accent: oklch(0.74 0.19 300);
-    --color-accent-strong: oklch(0.8 0.17 300);
-    --color-accent-soft: oklch(0.32 0.1 300);
-    --color-accent-ink: oklch(0.86 0.12 300);
+    --color-accent: oklch(0.76 0.13 170);
+    --color-accent-strong: oklch(0.82 0.13 168);
+    --color-accent-soft: oklch(0.3 0.06 172);
+    --color-accent-ink: oklch(0.86 0.1 170);
 
-    --color-income: oklch(0.78 0.18 145);
-    --color-income-soft: oklch(0.3 0.07 145);
-    --color-expense: oklch(0.74 0.17 20);
-    --color-expense-soft: oklch(0.32 0.08 20);
-    --color-transfer: oklch(0.76 0.13 240);
-    --color-transfer-soft: oklch(0.31 0.07 240);
-    --color-warn: oklch(0.8 0.15 70);
-    --color-warn-soft: oklch(0.33 0.08 70);
+    --color-income: oklch(0.8 0.17 138);
+    --color-income-soft: oklch(0.3 0.06 138);
+    --color-expense: oklch(0.74 0.16 22);
+    --color-expense-soft: oklch(0.32 0.07 22);
+    --color-transfer: oklch(0.76 0.12 250);
+    --color-transfer-soft: oklch(0.31 0.06 250);
+    --color-warn: oklch(0.82 0.15 78);
+    --color-warn-soft: oklch(0.33 0.07 78);
 
-    --color-skeleton: oklch(0.28 0.05 300);
+    --color-skeleton: oklch(0.28 0.03 180);
     --color-skeleton-sheen: oklch(1 0 0 / 0.08);
 
-    --color-glass: oklch(0.24 0.05 300 / 0.66);
-    --color-glass-strong: oklch(0.24 0.05 300 / 0.86);
-    --color-glass-line: oklch(0.8 0.08 300 / 0.16);
+    --color-glass: oklch(0.24 0.025 180 / 0.66);
+    --color-glass-strong: oklch(0.24 0.025 180 / 0.86);
+    --color-glass-line: oklch(0.8 0.06 175 / 0.16);
     --shadow-glass: 0 1px 2px oklch(0 0 0 / 0.3), 0 12px 32px -14px oklch(0 0 0 / 0.55);
     --shadow-glass-lg: 0 2px 4px oklch(0 0 0 / 0.35), 0 32px 64px -24px oklch(0 0 0 / 0.65);
   }
@@ -147,28 +148,28 @@
 
   body::before {
     background:
-      radial-gradient(42rem 34rem at 22% 16%, oklch(0.76 0.18 300 / 0.36), transparent 66%),
-      radial-gradient(38rem 30rem at 80% 12%, oklch(0.86 0.17 145 / 0.3), transparent 62%);
+      radial-gradient(42rem 34rem at 22% 16%, oklch(0.82 0.14 168 / 0.42), transparent 66%),
+      radial-gradient(38rem 30rem at 80% 12%, oklch(0.86 0.1 200 / 0.34), transparent 62%);
     animation: drift-a 38s ease-in-out infinite alternate;
   }
 
   body::after {
     background:
-      radial-gradient(40rem 32rem at 76% 84%, oklch(0.8 0.16 20 / 0.3), transparent 62%),
-      radial-gradient(32rem 28rem at 14% 80%, oklch(0.82 0.12 240 / 0.32), transparent 60%);
+      radial-gradient(40rem 32rem at 76% 84%, oklch(0.88 0.12 85 / 0.34), transparent 62%),
+      radial-gradient(32rem 28rem at 14% 80%, oklch(0.84 0.09 240 / 0.3), transparent 60%);
     animation: drift-b 46s ease-in-out infinite alternate;
   }
 
   .dark body::before {
     background:
-      radial-gradient(42rem 34rem at 22% 16%, oklch(0.6 0.2 300 / 0.4), transparent 66%),
-      radial-gradient(38rem 30rem at 80% 12%, oklch(0.75 0.17 145 / 0.22), transparent 62%);
+      radial-gradient(42rem 34rem at 22% 16%, oklch(0.62 0.13 170 / 0.38), transparent 66%),
+      radial-gradient(38rem 30rem at 80% 12%, oklch(0.62 0.1 205 / 0.24), transparent 62%);
   }
 
   .dark body::after {
     background:
-      radial-gradient(40rem 32rem at 76% 84%, oklch(0.65 0.18 20 / 0.24), transparent 62%),
-      radial-gradient(32rem 28rem at 14% 80%, oklch(0.65 0.14 240 / 0.3), transparent 60%);
+      radial-gradient(40rem 32rem at 76% 84%, oklch(0.7 0.13 85 / 0.2), transparent 62%),
+      radial-gradient(32rem 28rem at 14% 80%, oklch(0.6 0.1 245 / 0.26), transparent 60%);
   }
 
   /* One focus treatment everywhere, always visible. */
@@ -255,6 +256,11 @@
 
   .dark .glass-edge::after {
     background: linear-gradient(to bottom, oklch(1 0 0 / 0.1), transparent 40%);
+  }
+
+  /* The mark's gradient, top-left mint to bottom-right deep teal. */
+  .brand-tile {
+    background: linear-gradient(135deg, oklch(0.78 0.15 165), oklch(0.46 0.1 175));
   }
 
   /*

@@ -85,7 +85,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 function Brand() {
   return (
     <Link to="/" className="flex items-center gap-2.5 rounded-lg px-1 py-1">
-      <span className="bg-accent-strong grid size-8 shrink-0 place-items-center rounded-lg">
+      <span className="brand-tile grid size-8 shrink-0 place-items-center rounded-lg">
         <svg viewBox="0 0 32 32" className="size-5" aria-hidden>
           <path d="M6 20c4-6 6 2 10-4s6 2 10-4" stroke="white" strokeWidth="3" strokeLinecap="round" fill="none" />
         </svg>
