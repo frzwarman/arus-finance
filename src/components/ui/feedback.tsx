@@ -4,21 +4,30 @@ import { cn } from '@/lib/utils'
 import { Button } from './button'
 
 export function Skeleton({ className, ...props }: ComponentProps<'div'>) {
-  return (
-    <div
-      className={cn('bg-surface-sunken animate-pulse rounded-md', className)}
-      aria-hidden
-      {...props}
-    />
-  )
+  return <div className={cn('skeleton rounded-md', className)} aria-hidden {...props} />
 }
 
-/** Loading placeholder for a list. Announced as busy so it is not silent. */
-export function ListSkeleton({ rows = 4 }: { rows?: number }) {
+/**
+ * Loading placeholder for a list. The rows are the shape of the rows that
+ * replace them -- leading icon, a title over a detail line, an amount on the
+ * right -- so the layout does not jump when the data lands. The widths cycle
+ * so a list of them does not read as a barcode.
+ */
+const ROW_WIDTHS = ['w-2/5', 'w-1/3', 'w-1/2', 'w-[30%]']
+
+export function ListSkeleton({ rows = 4, lead = true }: { rows?: number; lead?: boolean }) {
   return (
-    <div className="space-y-2" role="status" aria-label="Loading">
+    <div className="divide-line divide-y" role="status" aria-label="Loading">
       {Array.from({ length: rows }, (_, i) => (
-        <Skeleton key={i} className="h-14 w-full" />
+        <div key={i} className="flex items-center gap-3 py-3">
+          {/* Matches the size-9 rounded-lg icon tile the real rows lead with. */}
+          {lead ? <Skeleton className="size-9 shrink-0 rounded-lg" /> : null}
+          <div className="min-w-0 flex-1 space-y-2">
+            <Skeleton className={cn('h-3.5', ROW_WIDTHS[i % ROW_WIDTHS.length])} />
+            <Skeleton className="h-3 w-1/5" />
+          </div>
+          <Skeleton className="h-3.5 w-16 shrink-0 sm:w-24" />
+        </div>
       ))}
       <span className="sr-only">Loading</span>
     </div>

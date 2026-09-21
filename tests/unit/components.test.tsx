@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/dialog'
-import { Badge, EmptyState, ErrorState, ProgressBar } from '@/components/ui/feedback'
+import { Badge, EmptyState, ErrorState, ListSkeleton, ProgressBar } from '@/components/ui/feedback'
 import { Field } from '@/components/ui/field'
 
 describe('ConfirmDialog', () => {
@@ -115,5 +115,40 @@ describe('Button asChild', () => {
   it('still shows the spinner on a real button', () => {
     render(<Button loading>Save</Button>)
     expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('aria-busy', 'true')
+  })
+})
+
+describe('loading states', () => {
+  it('a busy button keeps its label and refuses clicks', async () => {
+    const user = userEvent.setup()
+    const onClick = vi.fn()
+    const { rerender } = render(<Button onClick={onClick}>Save changes</Button>)
+
+    const idle = screen.getByRole('button', { name: 'Save changes' })
+    await user.click(idle)
+    expect(onClick).toHaveBeenCalledTimes(1)
+
+    rerender(
+      <Button loading onClick={onClick}>
+        Save changes
+      </Button>,
+    )
+    // The label must survive: it is the accessible name, and hiding it would
+    // leave the button announced as nothing while it works.
+    const busy = screen.getByRole('button', { name: 'Save changes' })
+    expect(busy).toBeDisabled()
+    await user.click(busy)
+    expect(onClick).toHaveBeenCalledTimes(1)
+  })
+
+  it('a list skeleton is announced and has one placeholder per row', () => {
+    render(<ListSkeleton rows={3} />)
+    const status = screen.getByRole('status', { name: 'Loading' })
+    expect(status.querySelectorAll('.skeleton').length).toBe(3 * 4)
+  })
+
+  it('drops the leading tile for lists that have no icon', () => {
+    render(<ListSkeleton rows={3} lead={false} />)
+    expect(screen.getByRole('status').querySelectorAll('.skeleton').length).toBe(3 * 3)
   })
 })

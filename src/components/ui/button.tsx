@@ -53,15 +53,29 @@ export function Button({
     )
   }
 
+  // The spinner is laid over the label rather than inserted beside it: a
+  // button must not change width the moment it is pressed, and the label has
+  // to stay in the accessible name while it is busy.
   return (
     <button
-      className={cn(button({ variant, size }), className)}
+      className={cn(button({ variant, size }), 'relative', className)}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...props}
     >
-      {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
-      {children}
+      {loading ? (
+        <span className="absolute inset-0 grid place-items-center" aria-hidden>
+          <Loader2 className="size-4 animate-spin" />
+        </span>
+      ) : null}
+      <span
+        className={cn(
+          'inline-flex items-center justify-center gap-2',
+          loading && 'opacity-0',
+        )}
+      >
+        {children}
+      </span>
     </button>
   )
 }

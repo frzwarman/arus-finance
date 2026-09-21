@@ -17,7 +17,14 @@ import { useMonth } from '@/app/month'
 import { Money, TYPE_META, TypedAmount } from '@/components/money'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge, EmptyState, ErrorState, ProgressBar, Skeleton } from '@/components/ui/feedback'
+import {
+  Badge,
+  EmptyState,
+  ErrorState,
+  ListSkeleton,
+  ProgressBar,
+  Skeleton,
+} from '@/components/ui/feedback'
 import { useAccounts } from '@/features/accounts/api'
 import { useWorkspace } from '@/features/auth/session'
 import { useBudgets } from '@/features/budgets/api'
@@ -167,7 +174,7 @@ export function DashboardPage() {
             </Button>
           </CardHeader>
           <CardBody className="space-y-2">
-            {accounts.isPending ? <Skeleton className="h-32 w-full" /> : null}
+            {accounts.isPending ? <ListSkeleton rows={4} lead={false} /> : null}
             {accounts.data?.slice(0, 7).map((account) => (
               <div key={account.id} className="flex items-center justify-between gap-3">
                 <span className="text-ink truncate text-sm">{account.name}</span>
@@ -189,7 +196,7 @@ export function DashboardPage() {
             </Button>
           </CardHeader>
           <CardBody>
-            {recent.isPending ? <Skeleton className="h-40 w-full" /> : null}
+            {recent.isPending ? <ListSkeleton rows={4} /> : null}
             {recent.data?.rows.length === 0 ? (
               <EmptyState
                 icon={ListOrdered}
@@ -290,7 +297,7 @@ export function DashboardPage() {
           </Button>
         </CardHeader>
         <CardBody>
-          {budgets.isPending ? <Skeleton className="h-24 w-full" /> : null}
+          {budgets.isPending ? <ListSkeleton rows={2} lead={false} /> : null}
           {budgets.data?.length === 0 ? (
             <EmptyState
               icon={Target}

@@ -33,6 +33,13 @@
   --color-warn: oklch(0.63 0.14 75);
   --color-warn-soft: oklch(0.96 0.05 75);
 
+  /* Skeleton base and the light that sweeps across it. Its own pair rather
+     than surface-sunken: the base has to sit far enough from the card behind
+     it to read as a placeholder, and the sheen has to lighten the base in
+     both themes. */
+  --color-skeleton: oklch(0.9 0.006 240);
+  --color-skeleton-sheen: oklch(1 0 0 / 0.55);
+
   /* Glass: a translucent pane over the ambient background wash. The alpha is
      high enough that text on it keeps AA contrast even where the wash is
      strongest -- glass is decoration, never a contrast trade. */
@@ -75,6 +82,9 @@
     --color-transfer-soft: oklch(0.3 0.05 255);
     --color-warn: oklch(0.78 0.13 75);
     --color-warn-soft: oklch(0.31 0.06 75);
+
+    --color-skeleton: oklch(0.27 0.01 250);
+    --color-skeleton-sheen: oklch(1 0 0 / 0.08);
 
     --color-glass: oklch(0.26 0.01 250 / 0.66);
     --color-glass-strong: oklch(0.26 0.01 250 / 0.84);
@@ -200,6 +210,45 @@
 
   .dark .glass-edge::after {
     background: linear-gradient(to bottom, oklch(1 0 0 / 0.1), transparent 40%);
+  }
+
+  /*
+   * Skeleton placeholder: a light band travelling across a static base.
+   *
+   * The band is a fixed 12rem of background, not a percentage of the
+   * element. A percentage band is the obvious version and it is wrong: on a
+   * short chip it covers the whole width at once, so the chip strobes instead
+   * of shimmering and disappears entirely against a pale card. A fixed band
+   * crosses every placeholder at the same visual speed whatever its size.
+   *
+   * With reduced motion the rule in @layer base stops the animation dead, so
+   * the static background-position below is what remains: the band sits off
+   * the element and the placeholder is a plain block.
+   */
+  .skeleton {
+    background-color: var(--color-skeleton);
+    background-image: linear-gradient(
+      90deg,
+      transparent,
+      var(--color-skeleton-sheen),
+      transparent
+    );
+    background-repeat: no-repeat;
+    background-size: 12rem 100%;
+    /* Parked off the left edge, which is where it stays if the animation
+       never runs: a frozen half-lit gradient reads as a rendering fault,
+       a plain block reads as a placeholder. */
+    background-position: -12rem 0;
+    animation: skeleton-sweep 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes skeleton-sweep {
+  from {
+    background-position: -12rem 0;
+  }
+  to {
+    background-position: calc(100% + 12rem) 0;
   }
 }
 
