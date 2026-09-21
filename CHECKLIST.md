@@ -31,14 +31,18 @@
 | Database authorization | `npm run test:rls` | 68 pass |
 | Production build | `npm run build` | pass |
 | Dialog stacking (real Chromium) | `npx playwright test dialog-stacking` | 4 pass |
+| SPA deep links under Workers | `wrangler dev` + direct nav/refresh in Chromium | pass |
 
 ## Not verified here
 
 - Playwright E2E happy path — skips without a local Supabase stack; never run
   against a hosted project. `e2e/dialog-stacking.spec.ts` is the exception: it
   only needs the stylesheet, so it runs anywhere.
-- Hosted Google OAuth and a real Cloudflare Pages deployment — no cloud
-  credentials were used, so production sign-in and persistence are untested.
+- Hosted Google OAuth and a real Cloudflare deployment — no cloud credentials
+  were used, so production sign-in and persistence are untested. The Workers
+  Static Assets config in `wrangler.jsonc` was validated with
+  `wrangler deploy --dry-run` and exercised with `wrangler dev` against `dist`,
+  not by an actual deploy.
 - Browser layout inspection at 360px and desktop widths. Dialog geometry is
   now asserted in Chromium at 390px and 1280px, but the glass blur, the ambient
   wash and every other screen were still only compiled, never looked at.

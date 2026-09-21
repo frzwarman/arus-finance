@@ -38,7 +38,7 @@ There is no application server. The browser talks to Postgres through
 Supabase's REST layer, and **Row Level Security is the backend**.
 
 ```
-Browser (React SPA on Cloudflare Pages)
+Browser (React SPA on Cloudflare Workers Static Assets)
    |  supabase-js, anon key only, user's JWT attached
    v
 Supabase (PostgREST + GoTrue)
@@ -143,7 +143,7 @@ npm run db:types     # supabase gen types typescript --local > src/types/databas
 1. Google Cloud Console → **APIs & Services → Credentials → Create OAuth client
    ID → Web application**.
 2. **Authorised JavaScript origins**: `http://localhost:5173` and your
-   production origin (e.g. `https://arus.pages.dev`).
+   production origin (e.g. `https://arus-finance.<subdomain>.workers.dev`).
 3. **Authorised redirect URI** — this one belongs to Supabase, not to your app:
    `https://<project-ref>.supabase.co/auth/v1/callback`
 4. Supabase dashboard → **Authentication → Providers → Google**: enable it and
@@ -258,25 +258,51 @@ must never point at production.
 
 ## Deploy
 
-Cloudflare Pages, free plan, manual steps:
+Cloudflare **Workers Static Assets**, free plan, manual steps. Wrangler is a
+local devDependency, so there is nothing to install globally.
 
-1. Push this repository to GitHub.
-2. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git**,
-   pick the repository.
-3. Build settings:
-   - Framework preset: **None**
-   - Build command: `npm run build`
-   - Build output directory: `dist`
-   - Node version: set `NODE_VERSION=20` (or later) as an environment variable.
-4. Environment variables (Production **and** Preview):
-   `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and optionally
-   `VITE_SITE_URL`. Nothing secret goes here — these ship in the bundle.
-5. Deploy. Note the `*.pages.dev` URL.
-6. Add that URL to Google's authorised JavaScript origins and to Supabase's
+1. `npx wrangler login` — authorises this machine against your own account.
+2. Set the two build-time variables. Vite inlines them into the bundle at
+   **build** time, so they are not Worker secrets and are not uploaded by
+   `wrangler deploy`. Put them in a local `.env` (git-ignored), or in the build
+   environment of whatever runs the build:
+
+   ```bash
+   VITE_SUPABASE_URL=https://<project-ref>.supabase.co
+   VITE_SUPABASE_ANON_KEY=<publishable anon key>
+   # optional; only if the deployed origin is not where the browser loads it
+   VITE_SITE_URL=https://arus-finance.<subdomain>.workers.dev
+   ```
+
+   Only the **publishable/anon** key belongs here. It ships in the bundle on
+   purpose and RLS is what protects the data. A service-role key in a `VITE_*`
+   variable would hand every visitor the database; never put one there.
+
+   Set both, or set neither. A variable that exists but is empty builds a
+   bundle that throws `supabaseUrl is required` and renders a blank page,
+   instead of the setup screen you get when they are absent.
+3. Build once, then upload:
+
+   ```bash
+   npm run build        # tsc -b && vite build -> ./dist
+   npx wrangler deploy  # uploads ./dist as-is; it does not build
+   ```
+
+   `wrangler deploy` does no bundling of its own here, so do not prefix it with
+   another `npm run build` — that just builds twice. Connecting the repo to
+   Cloudflare's own Git builds uses the same two commands (build command
+   `npm run build`, deploy command `npx wrangler deploy`) plus the same two
+   `VITE_SUPABASE_*` variables in the project's settings.
+4. Note the `*.workers.dev` URL.
+5. Add that URL to Google's authorised JavaScript origins and to Supabase's
    Site URL / additional redirect URLs (see [Google sign-in](#google-sign-in)).
-7. SPA routing: `public/_redirects` sends unknown paths to `index.html`; if a
-   deep link such as `/invite/<token>` 404s, check that file survived the build.
-8. Sign in as the bootstrapped owner and confirm the dashboard loads.
+6. Sign in as the bootstrapped owner and confirm the dashboard loads.
+
+Deep links (`/transactions`, `/invite/<token>`) are served by
+`assets.not_found_handling: "single-page-application"` in `wrangler.jsonc`.
+Do **not** add a `public/_redirects` containing `/*  /index.html  200`:
+Workers Static Assets rejects that rule as an infinite loop (error 100324) and
+the whole deploy fails.
 
 Nothing here requires a paid plan, a credit card, or a custom domain.
 
@@ -284,8 +310,7 @@ Nothing here requires a paid plan, a credit card, or a custom domain.
 
 ## Free-tier limits
 
-Checked September 2026 against Supabase's pricing page and Cloudflare's Pages
-limits page. **These are the providers' numbers, not a guarantee** — they
+Checked September 2026 against Supabase's pricing page. **These are the providers' numbers, not a guarantee** — they
 change, and neither free plan promises permanence. Re-read both pages before
 depending on them.
 
@@ -302,15 +327,13 @@ depending on them.
 | Inactivity | project is paused after **1 week** with no activity |
 | Active projects | 2 |
 
-**Cloudflare Pages Free**
+**Cloudflare Workers Free**
 
-| Limit | Value |
-| --- | --- |
-| Builds | 500/month, 1 concurrent, 20-minute ceiling |
-| Files per deployment | 20,000, max 25 MiB each |
-| Custom domains | 100 per project |
-| Preview deployments | unlimited |
-| Static request bandwidth | not published as a Free-plan figure |
+Deployment moved from Pages to Workers Static Assets, so the Pages build-minute
+and per-deployment figures that used to be quoted here no longer apply, and the
+Workers ones were not re-checked. Read Cloudflare's Workers pricing page before
+depending on any of them. The bundle is five files, which is nowhere near any
+per-deployment cap on either product.
 
 What this means in practice for a 2–10 person household:
 
