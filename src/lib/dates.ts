@@ -24,6 +24,11 @@ export function todayInJakarta(now: Date = new Date()): IsoDate {
   return isoParts.format(now)
 }
 
+/** The first day of a month given as a year and a 1-based month. */
+export function isoMonth(year: number, month: number): IsoDate {
+  return `${year}-${String(month).padStart(2, '0')}-01`
+}
+
 /** The first day of the month containing `date`. */
 export function startOfMonth(date: IsoDate): IsoDate {
   return `${date.slice(0, 7)}-01`

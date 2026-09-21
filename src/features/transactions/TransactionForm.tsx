@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { TYPE_META } from '@/components/money'
 import { Button } from '@/components/ui/button'
 import {
+  AmountInput,
   Field,
   Input,
   Select,
@@ -16,7 +17,7 @@ import {
 } from '@/components/ui/field'
 import { isIsoDate, todayInJakarta } from '@/lib/dates'
 import { messageFor } from '@/lib/errors'
-import { parseAmountInput } from '@/lib/money'
+import { formatAmount, parseAmountInput } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import type { Account, Category, Transaction, TransactionType } from '@/types/database'
 import { useCreateTransaction, useUpdateTransaction, type TransactionInput } from './api'
@@ -92,7 +93,7 @@ export function TransactionForm({
     defaultValues: existing
       ? {
           type: existing.type,
-          amount: String(existing.amount),
+          amount: formatAmount(existing.amount),
           occurred_on: existing.occurred_on,
           account_id: existing.account_id,
           transfer_account_id: existing.transfer_account_id ?? '',
@@ -187,15 +188,13 @@ export function TransactionForm({
         </div>
       </fieldset>
 
-      <Field label="Amount" required error={errors.amount?.message} hint="Whole rupiah, e.g. 150000 or 150.000">
+      <Field label="Amount" required error={errors.amount?.message} hint="Whole rupiah.">
         {(p) => (
-          <Input
+          <AmountInput
             {...p}
             {...form.register('amount')}
-            inputMode="numeric"
-            autoComplete="off"
             placeholder="0"
-            className="tnum text-lg font-semibold"
+            className="text-lg font-semibold"
           />
         )}
       </Field>

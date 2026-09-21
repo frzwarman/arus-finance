@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/card'
 import { ConfirmDialog, Dialog, DialogContent } from '@/components/ui/dialog'
 import { Badge, EmptyState, ErrorState, ListSkeleton } from '@/components/ui/feedback'
 import {
+  AmountInput,
   Field,
   Input,
   Select,
@@ -21,7 +22,7 @@ import {
 import { useSession, useWorkspace } from '@/features/auth/session'
 import { isIsoDate, formatDate, todayInJakarta } from '@/lib/dates'
 import { messageFor } from '@/lib/errors'
-import { parseAmountInput } from '@/lib/money'
+import { formatAmount, parseAmountInput } from '@/lib/money'
 import type { AccountType } from '@/types/database'
 import {
   ACCOUNT_TYPES,
@@ -226,7 +227,7 @@ export function AccountDialog({
     values: {
       name: existing?.name ?? '',
       type: existing?.type ?? 'bank',
-      opening_balance: existing ? String(existing.opening_balance) : '0',
+      opening_balance: existing ? formatAmount(existing.opening_balance) : '0',
       opening_date: existing?.opening_date ?? todayInJakarta(),
     },
   })
@@ -306,7 +307,7 @@ export function AccountDialog({
               hint="Whole rupiah. This is a starting point, not income."
             >
               {(p) => (
-                <Input {...p} {...form.register('opening_balance')} inputMode="numeric" className="tnum" />
+                <AmountInput {...p} {...form.register('opening_balance')} />
               )}
             </Field>
 

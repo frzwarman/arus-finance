@@ -59,15 +59,18 @@ export type AmountParse =
  * The shape is *validated before anything is stripped*, so this never degrades
  * into "delete every character I don't like and hope". Indonesian grouping
  * (1.000.000) is accepted because that is what the formatter produces; a
- * decimal comma is rejected outright, since the MVP is whole rupiah only.
+ * decimal comma is only accepted with zero cents, since rupiah are whole.
  */
 export function parseAmountInput(raw: string): AmountParse {
-  const text = raw.trim().replace(/^Rp\s*/i, '').trim()
+  const [text = '', fraction, ...more] = raw.trim().replace(/^Rp\s*/i, '').trim().split(',')
 
-  if (text === '') return { ok: false, error: 'Enter an amount' }
-  if (text.includes(',')) {
+  if (text === '' && fraction === undefined) return { ok: false, error: 'Enter an amount' }
+  // A comma is the Indonesian decimal mark. Zero cents ("150.000,00") are
+  // fine; anything else is a fraction of a rupiah, which does not exist here.
+  if (more.length > 0 || (fraction !== undefined && !/^0*$/.test(fraction))) {
     return { ok: false, error: 'Enter a whole rupiah amount, without cents' }
   }
+  if (text === '') return { ok: false, error: 'Enter an amount' }
   if (text.startsWith('-')) {
     return { ok: false, error: 'Enter a positive amount' }
   }
@@ -108,6 +111,21 @@ export function formatIDR(amount: number): string {
 /** "1.250.000" -- for inputs and dense table cells where the Rp is implied. */
 export function formatAmount(amount: number): string {
   return plainNumber.format(amount)
+}
+
+/**
+ * What an amount field shows while someone is typing in it: digits regrouped
+ * the Indonesian way as they arrive, so 1500000 reads 1.500.000 immediately.
+ * A decimal comma and what follows it are kept, not dropped, so that
+ * parseAmountInput can still refuse cents instead of silently turning
+ * "1500,75" into 150.075.
+ */
+export function formatAmountInput(raw: string): string {
+  const [whole = '', ...rest] = raw.replace(/[^\d,]/g, '').split(',')
+  const digits = whole.replace(/^0+(?=\d)/, '')
+  const grouped =
+    digits === '' ? '' : digits.length > 15 ? digits : plainNumber.format(Number(digits))
+  return rest.length > 0 ? `${grouped},${rest.join('').slice(0, 2)}` : grouped
 }
 
 /**

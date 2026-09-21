@@ -18,6 +18,7 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
+import * as Popover from '@radix-ui/react-popover'
 import { motion, useReducedMotion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { Avatar } from '@/components/ui/avatar'
@@ -39,7 +40,7 @@ import { useSession, useWorkspace } from '@/features/auth/session'
 import { useCategories } from '@/features/categories/api'
 import { useProfile } from '@/features/settings/api'
 import { TransactionForm } from '@/features/transactions/TransactionForm'
-import { formatMonth, startOfMonth, todayInJakarta } from '@/lib/dates'
+import { formatMonth, isoMonth, startOfMonth, todayInJakarta } from '@/lib/dates'
 import { cn } from '@/lib/utils'
 import { useMonth } from './month'
 import { useTheme, type Theme } from './theme'
@@ -171,6 +172,11 @@ function Header({ onAdd }: { onAdd: () => void }) {
   )
 }
 
+/**
+ * Arrows step one month; the label opens a year-by-month grid for jumping
+ * further. A native <input type="month"> would be the obvious choice, but
+ * desktop Safari renders it as a plain text box.
+ */
 function MonthSelector() {
   const { month, step, isCurrent, setMonth } = useMonth()
   return (
@@ -178,9 +184,7 @@ function MonthSelector() {
       <Button variant="ghost" size="iconSm" aria-label="Previous month" onClick={() => step(-1)}>
         <ChevronLeft aria-hidden />
       </Button>
-      <span className="text-ink min-w-32 text-center text-sm font-medium" aria-live="polite">
-        {formatMonth(month)}
-      </span>
+      <MonthPicker month={month} onPick={setMonth} />
       <Button variant="ghost" size="iconSm" aria-label="Next month" onClick={() => step(1)}>
         <ChevronRight aria-hidden />
       </Button>
@@ -195,6 +199,73 @@ function MonthSelector() {
         </Button>
       ) : null}
     </div>
+  )
+}
+
+export function MonthPicker({ month, onPick }: { month: string; onPick: (month: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const [year, setYear] = useState(() => Number(month.slice(0, 4)))
+  const thisMonth = startOfMonth(todayInJakarta())
+
+  return (
+    <Popover.Root
+      open={open}
+      onOpenChange={(next) => {
+        // Reopen on the selected month's year, not wherever the last browse ended.
+        if (next) setYear(Number(month.slice(0, 4)))
+        setOpen(next)
+      }}
+    >
+      <Popover.Trigger asChild>
+        <Button variant="ghost" size="sm" className="min-w-32 text-ink" aria-label="Choose month">
+          <span aria-live="polite">{formatMonth(month)}</span>
+          <ChevronDown className="size-3.5 opacity-60" aria-hidden />
+        </Button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          sideOffset={6}
+          className="bg-surface-raised border-line dialog-pop z-50 w-64 rounded-control border p-2 shadow-lg"
+        >
+          <div className="flex items-center justify-between">
+            <Button variant="ghost" size="iconSm" aria-label="Previous year" onClick={() => setYear(year - 1)}>
+              <ChevronLeft aria-hidden />
+            </Button>
+            <span className="text-ink font-display text-sm font-semibold">{year}</span>
+            <Button variant="ghost" size="iconSm" aria-label="Next year" onClick={() => setYear(year + 1)}>
+              <ChevronRight aria-hidden />
+            </Button>
+          </div>
+          <div className="mt-1 grid grid-cols-3 gap-1" role="listbox" aria-label={`Months of ${year}`}>
+            {Array.from({ length: 12 }, (_, i) => {
+              const value = isoMonth(year, i + 1)
+              const selected = value === month
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  onClick={() => {
+                    onPick(value)
+                    setOpen(false)
+                  }}
+                  className={cn(
+                    'rounded-control py-2 text-sm font-medium transition-colors',
+                    selected
+                      ? 'bg-accent-strong text-white dark:text-surface-sunken'
+                      : 'text-ink hover:bg-surface-sunken',
+                    value === thisMonth && !selected && 'text-accent-ink',
+                  )}
+                >
+                  {formatMonth(value).slice(0, 3)}
+                </button>
+              )
+            })}
+          </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   )
 }
 

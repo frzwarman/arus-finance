@@ -6,6 +6,7 @@ import {
   formatCompact,
   formatIDR,
   formatSigned,
+  formatAmountInput,
   parseAmountInput,
   percentOf,
   toMoney,
@@ -69,6 +70,12 @@ describe('parseAmountInput', () => {
     const result = parseAmountInput('1500,75')
     expect(result.ok).toBe(false)
     if (!result.ok) expect(result.error).toMatch(/whole rupiah/i)
+    expect(parseAmountInput('1.500,7,5').ok).toBe(false)
+  })
+
+  it('accepts a decimal comma when the cents are zero', () => {
+    expect(parseAmountInput('150.000,00')).toEqual({ ok: true, value: 150_000 })
+    expect(parseAmountInput('150000,')).toEqual({ ok: true, value: 150_000 })
   })
 
   it('rejects zero, negatives and blanks', () => {
@@ -93,6 +100,22 @@ describe('parseAmountInput', () => {
       const parsed = parseAmountInput(formatAmount(value))
       expect(parsed).toEqual({ ok: true, value })
     }
+  })
+})
+
+describe('formatAmountInput', () => {
+  it('regroups digits as they are typed', () => {
+    expect(formatAmountInput('1')).toBe('1')
+    expect(formatAmountInput('1500')).toBe('1.500')
+    expect(formatAmountInput('1500000')).toBe('1.500.000')
+    expect(formatAmountInput('')).toBe('')
+  })
+
+  it('drops stray characters and leading zeros but keeps a decimal comma', () => {
+    expect(formatAmountInput('Rp 1.5x00')).toBe('1.500')
+    expect(formatAmountInput('0050')).toBe('50')
+    expect(formatAmountInput('1500,75')).toBe('1.500,75')
+    expect(formatAmountInput('1500,')).toBe('1.500,')
   })
 })
 

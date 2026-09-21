@@ -8,8 +8,8 @@ import { Card, CardBody } from '@/components/ui/card'
 import { ConfirmDialog, Dialog, DialogContent } from '@/components/ui/dialog'
 import { Badge, EmptyState, ErrorState, ListSkeleton, ProgressBar } from '@/components/ui/feedback'
 import {
+  AmountInput,
   Field,
-  Input,
   Select,
   SelectContent,
   SelectItem,
@@ -331,10 +331,8 @@ function BudgetForm({
 
       <Field label="Monthly limit" hint="Whole rupiah." error={error ?? undefined}>
         {(props) => (
-          <Input
+          <AmountInput
             {...props}
-            inputMode="numeric"
-            autoComplete="off"
             placeholder="1.500.000"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}

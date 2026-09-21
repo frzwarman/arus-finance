@@ -4,6 +4,7 @@ import {
   endOfMonth,
   formatMonth,
   isIsoDate,
+  isoMonth,
   monthRange,
   startOfMonth,
   todayInJakarta,
@@ -15,6 +16,14 @@ describe('todayInJakarta', () => {
     expect(todayInJakarta(new Date('2025-03-09T22:00:00Z'))).toBe('2025-03-10')
     // ...and 2025-03-09T16:59Z is still 9 March there.
     expect(todayInJakarta(new Date('2025-03-09T16:59:00Z'))).toBe('2025-03-09')
+  })
+})
+
+describe('isoMonth', () => {
+  it('pads the month so it round-trips through startOfMonth', () => {
+    expect(isoMonth(2026, 3)).toBe('2026-03-01')
+    expect(isoMonth(2026, 12)).toBe('2026-12-01')
+    expect(startOfMonth(isoMonth(2026, 9))).toBe(isoMonth(2026, 9))
   })
 })
 

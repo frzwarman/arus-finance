@@ -18,7 +18,8 @@ function read(): Theme {
   } catch {
     /* private mode */
   }
-  return 'system'
+  // Dark is the default; 'system' is a choice someone makes, not the fallback.
+  return 'dark'
 }
 
 /**

@@ -3,10 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { MonthPicker } from '@/app/AppShell'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/dialog'
 import { Badge, EmptyState, ErrorState, ListSkeleton, ProgressBar } from '@/components/ui/feedback'
-import { Field } from '@/components/ui/field'
+import { AmountInput, Field } from '@/components/ui/field'
 
 describe('ConfirmDialog', () => {
   function Harness({ onConfirm }: { onConfirm: () => void }) {
@@ -150,5 +151,48 @@ describe('loading states', () => {
   it('drops the leading tile for lists that have no icon', () => {
     render(<ListSkeleton rows={3} lead={false} />)
     expect(screen.getByRole('status').querySelectorAll('.skeleton').length).toBe(3 * 3)
+  })
+})
+
+describe('MonthPicker', () => {
+  it('jumps straight to a month in another year', async () => {
+    const user = userEvent.setup()
+    const onPick = vi.fn()
+    render(<MonthPicker month="2026-09-01" onPick={onPick} />)
+
+    await user.click(screen.getByRole('button', { name: 'Choose month' }))
+    expect(screen.getByRole('option', { name: 'Sep', selected: true })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Previous year' }))
+    await user.click(screen.getByRole('option', { name: 'Mar' }))
+    expect(onPick).toHaveBeenCalledWith('2025-03-01')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+})
+
+
+describe('AmountInput', () => {
+  it('formats rupiah as you type and keeps the caret in place', async () => {
+    const user = userEvent.setup()
+    render(<AmountInput aria-label="Amount" />)
+    const input = screen.getByRole('textbox', { name: 'Amount' }) as HTMLInputElement
+
+    await user.type(input, '1500000')
+    expect(input.value).toBe('1.500.000')
+
+    // Insert a digit after the first one: "1|.500.000" -> "12.500.000|" would
+    // be wrong; the caret must stay after the 2.
+    input.setSelectionRange(1, 1)
+    await user.keyboard('2')
+    expect(input.value).toBe('12.500.000')
+    expect(input.selectionStart).toBe(2)
+  })
+
+  it('does not throw a comma away', async () => {
+    const user = userEvent.setup()
+    render(<AmountInput aria-label="Amount" />)
+    const input = screen.getByRole('textbox', { name: 'Amount' }) as HTMLInputElement
+    await user.type(input, '1500,5')
+    expect(input.value).toBe('1.500,5')
   })
 })

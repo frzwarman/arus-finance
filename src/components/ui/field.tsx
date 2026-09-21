@@ -2,6 +2,7 @@ import * as LabelPrimitive from '@radix-ui/react-label'
 import * as SelectPrimitive from '@radix-ui/react-select'
 import { Check, ChevronDown } from 'lucide-react'
 import { useId, type ComponentProps, type ReactNode } from 'react'
+import { formatAmountInput } from '@/lib/money'
 import { cn } from '@/lib/utils'
 
 const CONTROL =
@@ -23,6 +24,58 @@ export function Label({ className, ...props }: ComponentProps<typeof LabelPrimit
 
 export function Input({ className, ...props }: ComponentProps<'input'>) {
   return <input className={cn(CONTROL, 'h-10', className)} {...props} />
+}
+
+/**
+ * A rupiah field. Regroups digits as they are typed and keeps the caret on
+ * the digit it was after, so editing the middle of 1.500.000 does not throw
+ * the cursor to the end. Works uncontrolled (react-hook-form's register) and
+ * controlled alike, because the DOM value is rewritten before onChange runs.
+ */
+export function AmountInput({ className, onChange, ...props }: ComponentProps<'input'>) {
+  return (
+    <div className="relative">
+      <span
+        className="text-ink-faint pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-medium"
+        aria-hidden
+      >
+        Rp
+      </span>
+      <input
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        {...props}
+        className={cn(CONTROL, 'tnum h-10 pl-10', className)}
+        onChange={(e) => {
+          const el = e.target
+          const typedLeft = countTyped(el.value.slice(0, el.selectionStart ?? el.value.length))
+          el.value = formatAmountInput(el.value)
+          const caret = indexAfterTyped(el.value, typedLeft)
+          el.setSelectionRange(caret, caret)
+          onChange?.(e)
+        }}
+      />
+    </div>
+  )
+}
+
+// Digits and the decimal comma are what a person typed; the dots are ours and
+// move around, so the caret is anchored to the typed characters only.
+const TYPED = /[\d,]/
+
+function countTyped(text: string): number {
+  return (text.match(/[\d,]/g) ?? []).length
+}
+
+/** Index just past the n-th typed character of `text`; the end when there are fewer. */
+function indexAfterTyped(text: string, n: number): number {
+  if (n === 0) return 0
+  let seen = 0
+  for (let i = 0; i < text.length; i++) {
+    if (TYPED.test(text[i]!) && ++seen === n) return i + 1
+  }
+  return text.length
 }
 
 export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
