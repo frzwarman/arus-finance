@@ -6,7 +6,7 @@ import { signInWithGoogle, useSession } from './session'
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <div className="bg-surface flex min-h-dvh items-center justify-center px-4 py-10">
+    <div className="flex min-h-dvh items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">{children}</div>
     </div>
   )
@@ -26,14 +26,14 @@ function Mark() {
           />
         </svg>
       </span>
-      <span className="text-ink text-lg font-semibold tracking-tight">Arus</span>
+      <span className="text-ink font-display text-lg font-semibold tracking-tight">Arus</span>
     </div>
   )
 }
 
 export function LoadingScreen({ label = 'Loading' }: { label?: string }) {
   return (
-    <div className="bg-surface grid min-h-dvh place-items-center" role="status" aria-live="polite">
+    <div className="grid min-h-dvh place-items-center" role="status" aria-live="polite">
       <Loader2 className="text-ink-faint size-6 animate-spin" aria-hidden />
       <span className="sr-only">{label}</span>
     </div>
@@ -47,7 +47,9 @@ export function SignInScreen({ next }: { next?: string }) {
   return (
     <Shell>
       <Mark />
-      <h1 className="text-ink text-2xl font-semibold tracking-tight">See where your money flows</h1>
+      <h1 className="text-ink text-3xl leading-[1.1] font-semibold tracking-tight sm:text-4xl">
+        See where your money flows
+      </h1>
       <p className="text-ink-soft mt-2 text-sm">
         Arus is private. Signing in confirms who you are; access to a workspace is granted
         separately by an owner.

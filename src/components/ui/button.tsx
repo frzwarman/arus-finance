@@ -5,17 +5,20 @@ import type { ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
 
 const button = cva(
-  'inline-flex items-center justify-center gap-2 rounded-control font-medium ' +
-    'transition-colors select-none whitespace-nowrap ' +
+  'inline-flex items-center justify-center gap-2 rounded-control font-semibold ' +
+    'transition-[background-color,color,transform,box-shadow] duration-200 ease-swift ' +
+    'select-none whitespace-nowrap active:scale-[0.97] ' +
     'disabled:pointer-events-none disabled:opacity-50 ' +
     "[&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        primary: 'bg-accent-strong text-white hover:bg-accent dark:text-surface-sunken',
+        primary:
+          'bg-accent-strong text-white rounded-full hover:bg-accent hover:-translate-y-0.5 ' +
+          'shadow-[0_10px_28px_-10px_var(--color-accent)] dark:text-surface-sunken',
         secondary: 'bg-surface-raised text-ink border border-line hover:bg-surface-sunken',
         ghost: 'text-ink-soft hover:bg-surface-sunken hover:text-ink',
-        danger: 'bg-expense text-white hover:opacity-90',
+        danger: 'bg-expense text-white rounded-full hover:opacity-90',
         link: 'text-accent-ink underline underline-offset-4 hover:text-accent',
       },
       size: {

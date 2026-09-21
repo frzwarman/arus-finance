@@ -363,7 +363,9 @@ function Stat({
       {loading || value === undefined ? (
         <Skeleton className="mt-2 h-7 w-28" />
       ) : (
-        <p className={`mt-1 font-semibold ${emphasis ? 'text-xl' : 'text-lg'} ${tone ?? 'text-ink'}`}>
+        <p
+          className={`mt-1 font-semibold ${emphasis ? 'font-display text-2xl' : 'text-lg'} ${tone ?? 'text-ink'}`}
+        >
           <Money value={value} />
         </p>
       )}

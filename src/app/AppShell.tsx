@@ -62,15 +62,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const reduceMotion = useReducedMotion()
 
   return (
-    <div className="bg-surface min-h-dvh lg:flex">
+    <div className="min-h-dvh lg:flex">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <Header onAdd={() => setAddOpen(true)} />
         <motion.main
           key={pathname}
-          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.18, ease: 'easeOut' }}
+          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
           className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-24 sm:px-6 lg:pb-10"
         >
           {children}
@@ -90,7 +90,7 @@ function Brand() {
           <path d="M6 20c4-6 6 2 10-4s6 2 10-4" stroke="white" strokeWidth="3" strokeLinecap="round" fill="none" />
         </svg>
       </span>
-      <span className="text-ink text-base font-semibold tracking-tight">Arus</span>
+      <span className="text-ink font-display text-base font-semibold tracking-tight">Arus</span>
     </Link>
   )
 }
@@ -114,14 +114,20 @@ function Sidebar() {
               to={item.to}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'flex items-center gap-2.5 rounded-control px-3 py-2 text-sm font-medium transition-colors',
-                active
-                  ? 'bg-accent-soft text-accent-ink'
-                  : 'text-ink-soft hover:bg-surface-sunken hover:text-ink',
+                'relative flex items-center gap-2.5 rounded-control px-3 py-2 text-sm font-semibold transition-colors',
+                active ? 'text-accent-ink' : 'text-ink-soft hover:bg-surface-sunken hover:text-ink',
               )}
             >
-              <item.icon className="size-4 shrink-0" aria-hidden />
-              {item.label}
+              {active ? (
+                <motion.span
+                  layoutId="sidebar-pill"
+                  className="bg-accent-soft absolute inset-0 rounded-control"
+                  transition={{ type: 'spring', stiffness: 520, damping: 42 }}
+                  aria-hidden
+                />
+              ) : null}
+              <item.icon className="relative size-4 shrink-0" aria-hidden />
+              <span className="relative">{item.label}</span>
             </Link>
           )
         })}
@@ -307,10 +313,18 @@ function MobileNav({ onAdd }: { onAdd: () => void }) {
             to={item.to}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 pt-2 text-[11px] font-medium',
+              'relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 pt-2 text-[11px] font-semibold',
               active ? 'text-accent-ink' : 'text-ink-soft',
             )}
           >
+            {active ? (
+              <motion.span
+                layoutId="mobile-dot"
+                className="bg-accent absolute top-1 h-1 w-6 rounded-full"
+                transition={{ type: 'spring', stiffness: 520, damping: 42 }}
+                aria-hidden
+              />
+            ) : null}
             <item.icon className="size-5" aria-hidden />
             {item.label}
           </Link>

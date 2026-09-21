@@ -38,7 +38,7 @@ export function MenuItem({ className, ...props }: ComponentProps<typeof Dropdown
 export function MenuLabel({ className, ...props }: ComponentProps<typeof DropdownMenuPrimitive.Label>) {
   return (
     <DropdownMenuPrimitive.Label
-      className={cn('text-ink-faint px-2 py-1.5 text-xs font-semibold tracking-wide uppercase', className)}
+      className={cn('text-ink-faint px-2 py-1.5 text-xs font-semibold', className)}
       {...props}
     />
   )
