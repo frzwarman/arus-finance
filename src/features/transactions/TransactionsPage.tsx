@@ -1,5 +1,5 @@
-import { Download, History, ListOrdered, Pencil, Search, Trash2, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { Download, EllipsisVertical, History, ListOrdered, Pencil, Search, Trash2, X } from 'lucide-react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Money, TYPE_META, TypedAmount } from '@/components/money'
 import { Button } from '@/components/ui/button'
@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/field'
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu'
 import { useMonth } from '@/app/month'
 import { useAccounts } from '@/features/accounts/api'
 import { useSession, useWorkspace } from '@/features/auth/session'
@@ -56,6 +57,7 @@ export function TransactionsPage() {
   const [editing, setEditing] = useState<Transaction | null>(null)
   const [deleting, setDeleting] = useState<Transaction | null>(null)
   const [auditing, setAuditing] = useState<Transaction | null>(null)
+  const [viewing, setViewing] = useState<Transaction | null>(null)
   const [exporting, setExporting] = useState(false)
 
   const full = useMemo<TxFilters>(
@@ -218,6 +220,7 @@ export function TransactionsPage() {
                   accountName={accountName}
                   categoryName={categoryName}
                   canWrite={canWrite}
+                  onView={() => setViewing(tx)}
                   onEdit={() => setEditing(tx)}
                   onDelete={() => setDeleting(tx)}
                   onHistory={() => setAuditing(tx)}
@@ -297,6 +300,26 @@ export function TransactionsPage() {
         }}
       />
 
+      <DetailsDialog
+        tx={viewing}
+        accountName={accountName}
+        categoryName={categoryName}
+        canWrite={canWrite}
+        onClose={() => setViewing(null)}
+        onEdit={(tx) => {
+          setViewing(null)
+          setEditing(tx)
+        }}
+        onDelete={(tx) => {
+          setViewing(null)
+          setDeleting(tx)
+        }}
+        onHistory={(tx) => {
+          setViewing(null)
+          setAuditing(tx)
+        }}
+      />
+
       <AuditDialog
         workspaceId={workspaceId}
         tx={auditing}
@@ -370,11 +393,12 @@ function SummaryStrip({
   )
 }
 
-function TransactionRow({
+export function TransactionRow({
   tx,
   accountName,
   categoryName,
   canWrite,
+  onView,
   onEdit,
   onDelete,
   onHistory,
@@ -383,6 +407,7 @@ function TransactionRow({
   accountName: Map<string, string>
   categoryName: Map<string, string>
   canWrite: boolean
+  onView: () => void
   onEdit: () => void
   onDelete: () => void
   onHistory: () => void
@@ -393,39 +418,150 @@ function TransactionRow({
       ? `${accountName.get(tx.account_id) ?? '?'} → ${accountName.get(tx.transfer_account_id ?? '') ?? '?'}`
       : `${categoryName.get(tx.category_id ?? '') ?? 'Uncategorised'} · ${accountName.get(tx.account_id) ?? '?'}`
 
+  const name = tx.payee || meta.label
+
   return (
-    <div className="flex items-center gap-3 p-3 sm:px-4">
-      <span className={`bg-surface-sunken grid size-9 shrink-0 place-items-center rounded-lg ${meta.text}`}>
-        <meta.icon className="size-4" aria-hidden />
-      </span>
+    <div className="flex items-center gap-1 py-1.5 pr-3 pl-1.5 sm:pr-4 sm:pl-2.5">
+      <button
+        type="button"
+        onClick={onView}
+        className="hover:bg-surface-sunken flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1.5 text-left transition-colors"
+      >
+        <span className={`bg-surface-sunken grid size-9 shrink-0 place-items-center rounded-lg ${meta.text}`}>
+          <meta.icon className="size-4" aria-hidden />
+        </span>
 
-      <div className="min-w-0 flex-1">
-        <p className="text-ink truncate text-sm font-medium">
-          {tx.payee || meta.label}
-        </p>
-        <p className="text-ink-soft truncate text-xs">
-          {formatDate(tx.occurred_on)} · {where}
-        </p>
-      </div>
+        <span className="min-w-0 flex-1">
+          <span className={`block truncate text-sm font-medium ${tx.payee ? 'text-ink' : 'text-ink-faint'}`}>
+            {tx.payee || `No payee · ${meta.label}`}
+          </span>
+          <span className="text-ink-soft block truncate text-xs">
+            {formatDate(tx.occurred_on)} · {where}
+          </span>
+          {tx.note ? (
+            <span className="text-ink-faint mt-0.5 block truncate text-xs italic" title={tx.note}>
+              {tx.note}
+            </span>
+          ) : null}
+        </span>
 
-      <TypedAmount type={tx.type} amount={tx.amount} className="shrink-0 text-sm" />
+        <TypedAmount type={tx.type} amount={tx.amount} className="shrink-0 text-sm" />
+      </button>
 
-      <div className="flex shrink-0 gap-0.5">
-        <Button variant="ghost" size="iconSm" onClick={onHistory} aria-label={`History for ${tx.payee || meta.label}`}>
+      <div className="hidden shrink-0 gap-0.5 sm:flex">
+        <Button variant="ghost" size="iconSm" onClick={onHistory} aria-label={`History for ${name}`}>
           <History aria-hidden />
         </Button>
         {canWrite ? (
           <>
-            <Button variant="ghost" size="iconSm" onClick={onEdit} aria-label={`Edit ${tx.payee || meta.label}`}>
+            <Button variant="ghost" size="iconSm" onClick={onEdit} aria-label={`Edit ${name}`}>
               <Pencil aria-hidden />
             </Button>
-            <Button variant="ghost" size="iconSm" onClick={onDelete} aria-label={`Delete ${tx.payee || meta.label}`}>
+            <Button variant="ghost" size="iconSm" onClick={onDelete} aria-label={`Delete ${name}`}>
               <Trash2 aria-hidden />
             </Button>
           </>
         ) : null}
       </div>
+
+      <Menu>
+        <MenuTrigger asChild>
+          <Button variant="ghost" size="iconSm" className="shrink-0 sm:hidden" aria-label={`Actions for ${name}`}>
+            <EllipsisVertical aria-hidden />
+          </Button>
+        </MenuTrigger>
+        <MenuContent align="end" className="min-w-40">
+          <MenuItem onSelect={onHistory}>
+            <History aria-hidden />
+            History
+          </MenuItem>
+          {canWrite ? (
+            <>
+              <MenuItem onSelect={onEdit}>
+                <Pencil aria-hidden />
+                Edit
+              </MenuItem>
+              <MenuItem onSelect={onDelete} className="text-expense [&_svg]:text-expense">
+                <Trash2 aria-hidden />
+                Delete
+              </MenuItem>
+            </>
+          ) : null}
+        </MenuContent>
+      </Menu>
     </div>
+  )
+}
+
+function DetailsDialog({
+  tx,
+  accountName,
+  categoryName,
+  canWrite,
+  onClose,
+  onEdit,
+  onDelete,
+  onHistory,
+}: {
+  tx: Transaction | null
+  accountName: Map<string, string>
+  categoryName: Map<string, string>
+  canWrite: boolean
+  onClose: () => void
+  onEdit: (tx: Transaction) => void
+  onDelete: (tx: Transaction) => void
+  onHistory: (tx: Transaction) => void
+}) {
+  const account = (id: string | null) => accountName.get(id ?? '') ?? '?'
+  const fields: [string, ReactNode][] = tx
+    ? [
+        ['Amount', <TypedAmount type={tx.type} amount={tx.amount} />],
+        ['Type', TYPE_META[tx.type].label],
+        ['Date', formatDate(tx.occurred_on)],
+        ['Payee', tx.payee || '—'],
+        tx.type === 'transfer'
+          ? ['From', account(tx.account_id)]
+          : ['Category', categoryName.get(tx.category_id ?? '') ?? 'Uncategorised'],
+        tx.type === 'transfer'
+          ? ['To', account(tx.transfer_account_id)]
+          : ['Account', account(tx.account_id)],
+        ['Note', tx.note || '—'],
+      ]
+    : []
+
+  return (
+    <Dialog open={tx !== null} onOpenChange={(open) => !open && onClose()}>
+      {tx ? (
+        <DialogContent title={tx.payee || TYPE_META[tx.type].label}>
+          <dl className="divide-line divide-y text-sm">
+            {fields.map(([label, value]) => (
+              <div key={label} className="flex gap-4 py-2.5 first:pt-0">
+                <dt className="text-ink-soft w-20 shrink-0">{label}</dt>
+                <dd className="text-ink min-w-0 flex-1 break-words whitespace-pre-wrap">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" size="sm" onClick={() => onHistory(tx)}>
+              <History aria-hidden />
+              History
+            </Button>
+            {canWrite ? (
+              <>
+                <Button variant="secondary" size="sm" onClick={() => onDelete(tx)}>
+                  <Trash2 aria-hidden />
+                  Delete
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => onEdit(tx)}>
+                  <Pencil aria-hidden />
+                  Edit
+                </Button>
+              </>
+            ) : null}
+          </div>
+        </DialogContent>
+      ) : null}
+    </Dialog>
   )
 }
 

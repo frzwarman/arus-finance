@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/dialog'
 import { Badge, EmptyState, ErrorState, ListSkeleton, ProgressBar } from '@/components/ui/feedback'
 import { AmountInput, Field } from '@/components/ui/field'
+import { TransactionRow } from '@/features/transactions/TransactionsPage'
+import type { Transaction } from '@/types/database'
 
 describe('ConfirmDialog', () => {
   function Harness({ onConfirm }: { onConfirm: () => void }) {
@@ -223,5 +225,56 @@ describe('ThemeProvider', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(false)
     expect(meta.content).toBe('#f4faf8')
     meta.remove()
+  })
+})
+
+describe('TransactionRow', () => {
+  const tx = {
+    id: 't1',
+    type: 'expense',
+    amount: 12,
+    occurred_on: '2026-09-01',
+    account_id: 'a1',
+    category_id: 'c1',
+    transfer_account_id: null,
+    payee: 'Kopi Kenangan',
+    note: 'Team coffee',
+  } as Transaction
+
+  function renderRow(canWrite: boolean) {
+    const handlers = { onView: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn(), onHistory: vi.fn() }
+    render(
+      <TransactionRow
+        tx={tx}
+        accountName={new Map([['a1', 'Cash']])}
+        categoryName={new Map([['c1', 'Food']])}
+        canWrite={canWrite}
+        {...handlers}
+      />,
+    )
+    return handlers
+  }
+
+  it('shows payee and note, and routes the overflow menu to the right action', async () => {
+    const user = userEvent.setup()
+    const { onView, onEdit, onDelete } = renderRow(true)
+    expect(screen.getByText('Kopi Kenangan')).toBeInTheDocument()
+    expect(screen.getByText('Team coffee')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /^Kopi Kenangan/ }))
+    expect(onView).toHaveBeenCalledTimes(1)
+
+    await user.click(screen.getByRole('button', { name: 'Actions for Kopi Kenangan' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
+    expect(onDelete).toHaveBeenCalledTimes(1)
+    expect(onEdit).not.toHaveBeenCalled()
+  })
+
+  it('offers only history to read-only members', async () => {
+    const user = userEvent.setup()
+    renderRow(false)
+    screen.getByRole('button', { name: 'Actions for Kopi Kenangan' }).focus()
+    await user.keyboard('{Enter}')
+    expect((await screen.findAllByRole('menuitem')).map((i) => i.textContent)).toEqual(['History'])
   })
 })
