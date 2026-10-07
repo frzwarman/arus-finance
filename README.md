@@ -28,6 +28,7 @@ motion, and a layout that works from a 360px phone upwards.
 - [Free-tier limits](#free-tier-limits)
 - [Backup and restore](#backup-and-restore)
 - [Exports](#exports)
+- [iPhone quick add](#iphone-quick-add)
 - [What is deliberately not here](#what-is-deliberately-not-here)
 
 ---
@@ -404,6 +405,47 @@ Columns: `Date`, `Type`, `Amount`, `Direction`, `Account`, `To account`,
 - The file is UTF-8 with a BOM and CRLF line endings (Excel-friendly), RFC 4180
   quoted, and any cell starting with `=`, `+`, `-`, `@`, tab or CR is prefixed
   with an apostrophe so a spreadsheet cannot execute a note somebody typed.
+
+---
+
+## iPhone quick add
+
+Log a bank transfer by double-tapping the back of an iPhone on the receipt
+screen. The Shortcut reads the screenshot **on the phone** and posts only the
+extracted fields — the image never leaves the device, and Arus never talks to a
+bank.
+
+**Settings → iPhone quick add → Create token** for the account (e.g. BCA).
+This gives you three values: the URL, the `apikey` header and the `p_token`. A
+token can only add income or expenses to that one account. It cannot read
+anything. It stops working if you lose edit access, and you can revoke it from
+the same card. Reissuing a token for an account replaces the old one.
+
+Build the Shortcut in the Shortcuts app:
+
+1. **Take Screenshot**
+2. **Extract Text from Image** (on-device OCR)
+3. **Use Model** (On-Device), output type *Dictionary*, prompt:
+   `From this Indonesian bank receipt return amount (integer rupiah, no
+   separators), payee, date (YYYY-MM-DD), type ("expense" if money left the
+   account, else "income"), category (one of: Food, Transport, Shopping, Bills,
+   Health, Education, Entertainment, Other). Text: [Extracted Text]`
+   Without Apple Intelligence, use **Match Text** with `Rp\s?([\d.]+)` and
+   remove the dots instead.
+4. **Get Contents of URL**: the URL from Settings, method `POST`, headers
+   `apikey: <key>` and `Content-Type: application/json`, JSON body:
+   `p_token`, `p_amount`, `p_payee`, `p_type`, `p_category`, `p_occurred_on`
+   (each from the dictionary; only `p_token` and `p_amount` are required).
+5. **Get Dictionary Value** `message` → **Show Notification**.
+
+Then set **Settings → Accessibility → Touch → Back Tap → Double Tap** to the
+Shortcut.
+
+- An unknown category falls back to *Other* / *Other Income*, so you can
+  re-file it later in the app. A missing date means today in Asia/Jakarta.
+- With a legacy JWT anon key, a `401` means you also need to send
+  `Authorization: Bearer <same key>`.
+- The token is the only credential, so keep it in the Shortcut and nowhere else.
 
 ---
 

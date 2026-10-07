@@ -225,6 +225,19 @@ export type Database = {
         Update: never
         Relationships: []
       }
+      quick_add_tokens: {
+        // token_hash is withheld by a column-level grant. Created via RPC only.
+        Row: {
+          id: string
+          workspace_id: string
+          account_id: string
+          created_at: string
+          last_used_at: string | null
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       approved_emails: {
         // RLS on, zero policies: unreachable from the browser by design.
         Row: { email: string; note: string | null; created_at: string }
@@ -292,6 +305,10 @@ export type Database = {
           updated_at: string
         }[]
       }
+      create_quick_add_token: {
+        Args: { p_account: string }
+        Returns: string
+      }
       copy_budgets: {
         Args: { p_workspace: string; p_from: string; p_to: string }
         Returns: number
@@ -319,3 +336,4 @@ export type Workspace = Tables<'workspaces'>
 export type Profile = Tables<'profiles'>
 export type Invitation = Tables<'invitations'>
 export type AuditEvent = Tables<'audit_events'>
+export type QuickAddToken = Tables<'quick_add_tokens'>

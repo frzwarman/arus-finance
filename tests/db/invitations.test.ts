@@ -47,6 +47,13 @@ describe('invitations', () => {
     expect(error.message).toMatch(/different email address/i)
   })
 
+  it('refuses an outsider who invites themselves into a workspace', async () => {
+    const error = await expectDenied(() =>
+      newInvite(db, w.carol, w.shared, w.carol.email, 'owner'),
+    )
+    expect(error.message).toMatch(/owner can invite/i)
+  })
+
   it('is single-use', async () => {
     const { token } = await newInvite(db, w.alice, w.shared, frank.email)
     await asUser(db, frank, (d) => d.query(`select public.accept_invitation($1)`, [token]))

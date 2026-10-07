@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, Camera, Download, Tags, Trash2, Users } from 'lucide-react'
+import { ArrowRight, Camera, Check, Copy, Download, Smartphone, Tags, Trash2, Users } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useTheme, type Theme } from '@/app/theme'
@@ -7,10 +7,26 @@ import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ErrorState, Skeleton } from '@/components/ui/feedback'
-import { Field, Input } from '@/components/ui/field'
+import {
+  Field,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/field'
+import { useAccounts } from '@/features/accounts/api'
 import { useSession, useWorkspace } from '@/features/auth/session'
+import { formatTimestamp } from '@/lib/dates'
 import { messageFor } from '@/lib/errors'
-import { useProfile, useUpdateProfile } from './api'
+import {
+  useCreateQuickAddToken,
+  useProfile,
+  useQuickAddTokens,
+  useRevokeQuickAddToken,
+  useUpdateProfile,
+} from './api'
 import { fileToAvatarDataUrl } from './avatar'
 
 const THEMES: { value: Theme; label: string }[] = [
@@ -21,7 +37,7 @@ const THEMES: { value: Theme; label: string }[] = [
 
 export function SettingsPage() {
   const { userId, email, signOut } = useSession()
-  const { active, isOwner } = useWorkspace()
+  const { active, isOwner, canWrite } = useWorkspace()
   const { theme, setTheme } = useTheme()
 
   const profile = useProfile(userId ?? '')
@@ -216,6 +232,8 @@ export function SettingsPage() {
         </CardBody>
       </Card>
 
+      {active && canWrite ? <QuickAddCard workspaceId={active.id} /> : null}
+
       <Card>
         <CardHeader>
           <div>
@@ -260,5 +278,145 @@ function SettingsLink({
       </span>
       <ArrowRight className="text-ink-faint size-4 shrink-0" aria-hidden />
     </Link>
+  )
+}
+
+const QUICK_ADD_URL = `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/rpc/quick_add`
+
+/**
+ * Tokens for the iOS Shortcut that books a transaction from a bank screenshot.
+ * The raw token is shown once; only its hash is stored.
+ */
+function QuickAddCard({ workspaceId }: { workspaceId: string }) {
+  const accounts = useAccounts(workspaceId)
+  const tokens = useQuickAddTokens(workspaceId)
+  const create = useCreateQuickAddToken(workspaceId)
+  const revoke = useRevokeQuickAddToken(workspaceId)
+  const [accountId, setAccountId] = useState('')
+  const [token, setToken] = useState<string | null>(null)
+  const nameOf = (id: string) => accounts.data?.find((a) => a.id === id)?.name ?? 'Archived account'
+
+  return (
+    <Card>
+      <CardHeader>
+        <div>
+          <CardTitle>iPhone quick add</CardTitle>
+          <CardDescription>
+            Log a transfer from a bank screenshot with an iOS Shortcut. A token can only add
+            income or expenses to one account, and stops working if you lose edit access.
+          </CardDescription>
+        </div>
+      </CardHeader>
+      <CardBody className="space-y-4">
+        {token ? (
+          <div className="space-y-3">
+            <p className="text-ink-soft text-sm">
+              Paste these into your Shortcut. The token is shown once — create a new one if it
+              is lost.
+            </p>
+            <CopyField label="URL" value={QUICK_ADD_URL} />
+            <CopyField label="apikey header" value={import.meta.env.VITE_SUPABASE_ANON_KEY ?? ''} />
+            <CopyField label="p_token" value={token} />
+            <div className="flex justify-end">
+              <Button variant="primary" onClick={() => setToken(null)}>
+                Done
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-end gap-3">
+            <Field label="Account" className="min-w-56 flex-1">
+              {(props) => (
+                <Select value={accountId} onValueChange={setAccountId}>
+                  <SelectTrigger {...props}>
+                    <SelectValue placeholder="Choose an account" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(accounts.data ?? []).map((a) => (
+                      <SelectItem key={a.id} value={a.id}>
+                        {a.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </Field>
+            <Button
+              variant="primary"
+              disabled={!accountId}
+              loading={create.isPending}
+              onClick={() =>
+                create.mutate(accountId, {
+                  onSuccess: setToken,
+                  onError: (err) => toast.error(messageFor(err)),
+                })
+              }
+            >
+              <Smartphone aria-hidden />
+              Create token
+            </Button>
+          </div>
+        )}
+
+        {tokens.error ? (
+          <ErrorState message={messageFor(tokens.error)} onRetry={() => void tokens.refetch()} />
+        ) : null}
+        {tokens.data?.length ? (
+          <ul className="divide-line border-line divide-y rounded-control border">
+            {tokens.data.map((t) => (
+              <li key={t.id} className="flex items-center gap-3 p-3">
+                <span className="min-w-0 flex-1">
+                  <span className="text-ink block text-sm font-medium">{nameOf(t.account_id)}</span>
+                  <span className="text-ink-soft block text-xs">
+                    {t.last_used_at ? `Last used ${formatTimestamp(t.last_used_at)}` : 'Never used'}
+                  </span>
+                </span>
+                <Button
+                  variant="ghost"
+                  size="iconSm"
+                  aria-label={`Revoke token for ${nameOf(t.account_id)}`}
+                  disabled={revoke.isPending}
+                  onClick={() =>
+                    revoke.mutate(t.id, {
+                      onSuccess: () => toast.success('Token revoked'),
+                      onError: (err) => toast.error(messageFor(err)),
+                    })
+                  }
+                >
+                  <Trash2 aria-hidden />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </CardBody>
+    </Card>
+  )
+}
+
+function CopyField({ label, value }: { label: string; value: string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <Field label={label}>
+      {(props) => (
+        <div className="flex gap-2">
+          <Input {...props} readOnly value={value} onFocus={(e) => e.target.select()} />
+          <Button
+            variant="secondary"
+            aria-label={`Copy ${label}`}
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(value)
+                setCopied(true)
+              } catch {
+                toast.error('Copy failed — select the text and copy it manually')
+              }
+            }}
+          >
+            {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+          </Button>
+        </div>
+      )}
+    </Field>
   )
 }
