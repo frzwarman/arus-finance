@@ -18,15 +18,43 @@ const newToken = (db: Db, actor: Actor, account: string) =>
       .rows[0]!.t,
   )
 
-const quickAdd = (db: Db, token: string, args: Record<string, unknown> = {}) =>
-  asAnon(db, async (d) =>
-    (await d.query<{ r: { id: string; message: string } }>(
-      `select public.quick_add(p_token => $1, p_amount => $2, p_payee => $3,
-         p_category => $4, p_type => coalesce($5, 'expense'), p_occurred_on => $6::date) as r`,
-      [token, args.amount ?? 150_000, args.payee ?? null, args.category ?? null,
-       args.type ?? null, args.date ?? '2025-03-10'],
+type QuickAddResult = { id: string; duplicate: boolean; message: string }
+
+/** Named args only; anything omitted takes the function default. */
+const quickAdd = (db: Db, token: string, args: Record<string, unknown> = {}) => {
+  const all = { amount: 150_000, type: 'expense', occurred_on: '2025-03-10', ...args }
+  const entries = Object.entries(all).filter(([, v]) => v !== undefined)
+  const named = entries.map(([k], i) => `, p_${k} => $${i + 2}`).join('')
+  return asAnon(db, async (d) =>
+    (await d.query<{ r: QuickAddResult }>(
+      `select public.quick_add(p_token => $1${named}) as r`,
+      [token, ...entries.map(([, v]) => v)],
     )).rows[0]!.r,
   )
+}
+
+/** As the Shortcut sends it: token + OCR text, nothing else. */
+const fromScreenshot = (db: Db, token: string, text: string, extra: Record<string, unknown> = {}) =>
+  quickAdd(db, token, { amount: undefined, type: undefined, occurred_on: undefined, text, ...extra })
+
+const parse = (db: Db, text: string) =>
+  asOperator(db, async (d) =>
+    (await d.query<{ amount: string | null; payee: string | null; occurred_on: string | null }>(
+      `select amount::text, payee, occurred_on::text from app.parse_receipt($1)`, [text],
+    )).rows[0]!,
+  )
+
+const BCA = `Transfer Berhasil
+07 Okt 2026 14:32:10
+Ke
+KOPI KENANGAN
+BCA - 1234567890
+Nominal
+Rp 150.000,00
+Biaya Admin
+Rp 2.500,00
+Total
+Rp 152.500,00`
 
 describe('quick add', () => {
   let w: World
@@ -42,7 +70,7 @@ describe('quick add', () => {
   it('books an expense into the token account as its owner, with Other as fallback', async () => {
     const token = await newToken(db, w.alice, bca)
     const result = await quickAdd(db, token, { payee: 'Kopi Kenangan', category: 'Coffee??' })
-    expect(result.message).toBe('Spent Rp 150.000 · BCA')
+    expect(result.message).toBe('Spent Rp 150.000 · Kopi Kenangan · Other · BCA')
 
     const row = await asOperator(db, async (d) =>
       (await d.query<{ account_id: string; created_by: string; category: string; payee: string; actor: string }>(
@@ -113,5 +141,68 @@ describe('quick add', () => {
       asUser(db, w.alice, (d) => d.query(`select token_hash from public.quick_add_tokens`)),
     )
     await expectDenied(() => asAnon(db, (d) => d.query(`select id from public.quick_add_tokens`)))
+  })
+
+  it('books a BCA receipt from OCR text alone, once', async () => {
+    const token = await newToken(db, w.alice, bca)
+    const first = await fromScreenshot(db, token, BCA)
+    expect(first).toMatchObject({
+      duplicate: false, message: 'Spent Rp 152.500 · KOPI KENANGAN · Other · BCA',
+    })
+    const again = await fromScreenshot(db, token, BCA)
+    expect(again).toMatchObject({ id: first.id, duplicate: true })
+    expect(again.message).toMatch(/^Already saved · Spent Rp 152.500/)
+  })
+
+  it('repeats the category or transfer a payee got last time', async () => {
+    await addAccount(db, w.alice, w.personalA, 'GoPay', 0, '2025-01-01', 'ewallet')
+    const token = await newToken(db, w.alice, bca)
+    const food = await quickAdd(db, token, { payee: 'Kopi Kenangan', category: 'Food' })
+    expect(food.message).toContain('· Food ·')
+    const coffee = await fromScreenshot(db, token, BCA.replace('KOPI KENANGAN', 'Kopi Kenangan'))
+    expect(coffee.message).toBe('Spent Rp 152.500 · Kopi Kenangan · Food · BCA')
+
+    const topUp = await quickAdd(db, token, { payee: 'GOPAY 0812', to_account: 'gopay', type: undefined })
+    expect(topUp.message).toBe('Moved Rp 150.000 · GOPAY 0812 · BCA → GoPay')
+    const learned = await fromScreenshot(db, token, BCA.replace('KOPI KENANGAN', 'GOPAY 0812'))
+    expect(learned.message).toBe('Moved Rp 152.500 · GOPAY 0812 · BCA → GoPay')
+  })
+
+  it('refuses a transfer without a valid destination, and a receipt without an amount', async () => {
+    const token = await newToken(db, w.alice, bca)
+    for (const [args, pattern] of [
+      [{ type: 'transfer' }, /p_to_account/],
+      [{ to_account: 'BCA' }, /No other active account/],
+      [{ amount: undefined, text: 'Transfer Berhasil\nKe\nSomeone' }, /Could not find an amount/],
+    ] as const) {
+      const error = await expectDenied(() => quickAdd(db, token, args))
+      expect(error.message).toMatch(pattern)
+    }
+  })
+})
+
+describe('receipt parsing', () => {
+  let db: Db
+  beforeEach(async () => {
+    db = (await buildWorld()).db
+  })
+
+  it('reads amount, payee and date across receipt styles', async () => {
+    const cases: [string, { amount: string | null; payee: string | null; occurred_on: string | null }][] = [
+      [BCA, { amount: '152500', payee: 'KOPI KENANGAN', occurred_on: '2026-10-07' }],
+      [
+        'Transfer Successful\nRecipient: Budi Santoso\nAmount IDR 1,500,000.00\nDate 05/10/2026',
+        { amount: '1500000', payee: 'Budi Santoso', occurred_on: '2026-10-05' },
+      ],
+      [
+        'QRIS\nNama Merchant\nINDOMARET 123\nRp. 23.400\n3 Mei 2026',
+        { amount: '23400', payee: 'INDOMARET 123', occurred_on: '2026-05-03' },
+      ],
+      [
+        'PT ABC CORP 2\nTotal Rp10.000,-\n31/02/2026',
+        { amount: '10000', payee: null, occurred_on: null },
+      ],
+    ]
+    for (const [text, expected] of cases) expect(await parse(db, text)).toEqual(expected)
   })
 })

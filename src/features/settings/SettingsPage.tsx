@@ -303,7 +303,7 @@ function QuickAddCard({ workspaceId }: { workspaceId: string }) {
           <CardTitle>iPhone quick add</CardTitle>
           <CardDescription>
             Log a transfer from a bank screenshot with an iOS Shortcut. A token can only add
-            income or expenses to one account, and stops working if you lose edit access.
+            transactions from one account, and stops working if you lose edit access.
           </CardDescription>
         </div>
       </CardHeader>

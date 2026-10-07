@@ -411,38 +411,51 @@ Columns: `Date`, `Type`, `Amount`, `Direction`, `Account`, `To account`,
 ## iPhone quick add
 
 Log a bank transfer by double-tapping the back of an iPhone on the receipt
-screen. The Shortcut reads the screenshot **on the phone** and posts only the
-extracted fields — the image never leaves the device, and Arus never talks to a
+screen. The Shortcut reads the screenshot's text **on the phone** and posts
+only that text. The image never leaves the device, and Arus never talks to a
 bank.
 
 **Settings → iPhone quick add → Create token** for the account (e.g. BCA).
 This gives you three values: the URL, the `apikey` header and the `p_token`. A
-token can only add income or expenses to that one account. It cannot read
-anything. It stops working if you lose edit access, and you can revoke it from
+token can only add income, expenses or outgoing transfers to that one account.
+It cannot read anything. It stops working if you lose edit access, and you can revoke it from
 the same card. Reissuing a token for an account replaces the old one.
 
-Build the Shortcut in the Shortcuts app:
+Build the Shortcut in the Shortcuts app. It works on any iPhone with Live Text
+(XS and newer), with no Apple Intelligence needed:
 
 1. **Take Screenshot**
-2. **Extract Text from Image** (on-device OCR)
-3. **Use Model** (On-Device), output type *Dictionary*, prompt:
-   `From this Indonesian bank receipt return amount (integer rupiah, no
-   separators), payee, date (YYYY-MM-DD), type ("expense" if money left the
-   account, else "income"), category (one of: Food, Transport, Shopping, Bills,
-   Health, Education, Entertainment, Other). Text: [Extracted Text]`
-   Without Apple Intelligence, use **Match Text** with `Rp\s?([\d.]+)` and
-   remove the dots instead.
-4. **Get Contents of URL**: the URL from Settings, method `POST`, headers
-   `apikey: <key>` and `Content-Type: application/json`, JSON body:
-   `p_token`, `p_amount`, `p_payee`, `p_type`, `p_category`, `p_occurred_on`
-   (each from the dictionary; only `p_token` and `p_amount` are required).
-5. **Get Dictionary Value** `message` → **Show Notification**.
+2. **Extract Text from Image** (on-device OCR) with *Screenshot* as the input.
+3. **Get Contents of URL**: the URL from Settings, method `POST`, headers
+   `apikey: <key>` and `Content-Type: application/json`, and a JSON body with
+   `p_token` (the token) and `p_text` (*Text* from step 2).
+4. **Get Dictionary Value** `message` from *Contents of URL*.
+5. **Show Notification** with *Dictionary Value*.
 
 Then set **Settings → Accessibility → Touch → Back Tap → Double Tap** to the
-Shortcut.
+Shortcut, open a transfer receipt and double-tap. The notification reads e.g.
+`Spent Rp 152.500 · KOPI KENANGAN · Food · BCA`. On a failure it shows the
+reason instead, because errors also come back with a `message`.
 
-- An unknown category falls back to *Other* / *Other Income*, so you can
-  re-file it later in the app. A missing date means today in Asia/Jakarta.
+What Arus does with the text (`app.parse_receipt` + `public.quick_add`):
+
+- **Amount:** the largest `Rp`/`IDR` figure, so a total that includes the admin
+  fee wins. It reads `1.500.000,00` and `1,500,000.00` alike.
+- **Date:** `dd/mm/yyyy`, or `7 Okt 2026` / `07 Oct 2026`. If neither is found,
+  it uses today in Asia/Jakarta.
+- **Payee:** the line after a label such as *Ke*, *Penerima*, *Tujuan*,
+  *Recipient* or *Merchant*.
+- **Category:** whatever this payee got last time from the same account, or
+  *Other* if it's new. Re-file a quick-added row once in the app and the next
+  receipt to that payee follows it. Transfers are learned the same way.
+- **Duplicates:** sending the same screenshot twice books it once. The second
+  notification says *Already saved*.
+- **Overrides:** optional body fields win over the parsed ones: `p_amount`,
+  `p_payee`, `p_occurred_on`, `p_type` (`income`/`expense`/`transfer`),
+  `p_category`, `p_note`, and `p_to_account` (an account name, which makes it a
+  transfer). For example, a copy of the Shortcut with
+  `p_to_account: GoPay` on **Triple Tap** books top-ups as transfers.
+
 - With a legacy JWT anon key, a `401` means you also need to send
   `Authorization: Bearer <same key>`.
 - The token is the only credential, so keep it in the Shortcut and nowhere else.
