@@ -199,6 +199,13 @@ describe('receipt parsing', () => {
         { amount: '23400', payee: 'INDOMARET 123', occurred_on: '2026-05-03' },
       ],
       [
+        // BCA QRIS, as OCR'd on an iPhone 14 Pro (RRN replaced).
+        '14.22\nS BCA\nQRIS Payment Successful\n07 Oct 2026 12:23:44\nIDR 10,000.00\n'
+          + 'Payment to\nWarung Nasii\nEgaa, CILAND\nAcquirer\nGOPAY\nRRN\n000000000\n'
+          + 'View Details V\nDone',
+        { amount: '10000', payee: 'Warung Nasii', occurred_on: '2026-10-07' },
+      ],
+      [
         'PT ABC CORP 2\nTotal Rp10.000,-\n31/02/2026',
         { amount: '10000', payee: null, occurred_on: null },
       ],
