@@ -37,12 +37,15 @@ export function createQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {
       queries: {
-        // Financial data changes only when this user changes it, and there is
-        // no realtime subscription, so a short stale window is plenty and
-        // keeps us well inside the free-tier request budget.
+        // No realtime subscription, so a short stale window is plenty while
+        // Arus is in front and keeps us well inside the free-tier budget.
         staleTime: 30_000,
         gcTime: 5 * 60_000,
-        refetchOnWindowFocus: false,
+        // Data also changes outside the app (an iPhone quick add, another
+        // member), so the visible screen re-reads whenever Arus comes back to
+        // the front -- even inside the stale window, since a back-tap takes
+        // seconds.
+        refetchOnWindowFocus: 'always',
         retry: (failureCount, error) => !isDenied(error) && failureCount < 2,
       },
       mutations: { retry: false },

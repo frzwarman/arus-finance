@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { QueryObserver, focusManager } from '@tanstack/react-query'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearSensitiveCache, createQueryClient, qk } from '@/app/query'
 
 const USER_A = 'aaaaaaaa-0000-0000-0000-000000000001'
@@ -36,5 +37,28 @@ describe('clearSensitiveCache', () => {
 
     expect(client.getQueryCache().getAll()).toHaveLength(0)
     expect(client.getQueryData(qk.accounts(WS_A))).toBeUndefined()
+  })
+})
+
+describe('returning to Arus', () => {
+  afterEach(() => focusManager.setFocused(undefined))
+
+  it('reloads what is on screen even when it was fetched seconds ago', async () => {
+    const client = createQueryClient()
+    client.mount()
+    let fetches = 0
+    const stop = new QueryObserver(client, {
+      queryKey: qk.accounts(WS_A),
+      queryFn: async () => ++fetches,
+    }).subscribe(() => {})
+    await vi.waitFor(() => expect(fetches).toBe(1))
+
+    // A back-tap quick add lands while Arus is in the background.
+    focusManager.setFocused(false)
+    focusManager.setFocused(true)
+
+    await vi.waitFor(() => expect(fetches).toBe(2))
+    stop()
+    client.unmount()
   })
 })

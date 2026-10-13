@@ -351,8 +351,9 @@ What this means in practice for a 2–10 person household:
   a week, or the API starts refusing connections and the app shows a retryable
   error state. Unpause from the Supabase dashboard; data is not lost.
 - Arus deliberately avoids polling and realtime subscriptions and caches reads
-  for 30 seconds, so ordinary use is a few hundred requests a day — nowhere
-  near the egress ceiling.
+  for 30 seconds. It re-reads only the screen in front of you when you switch
+  back to it, so a quick add shows up when you open Arus. Ordinary use is a few
+  hundred requests a day — nowhere near the egress ceiling.
 - **Recognising a quota problem:** the app surfaces the database's own message.
   Repeated failures on every screen with a network or 5xx error usually mean a
   paused project or an exhausted quota; a failure on one action with a
@@ -427,7 +428,8 @@ bank.
 **Settings → iPhone quick add → Create token** for the account (e.g. BCA).
 This gives you three values: the URL, the `apikey` header and the `p_token`. A
 token can only add income, expenses or outgoing transfers to that one account.
-It cannot read anything. It stops working if you lose edit access, and you can revoke it from
+The only thing it can read is your category names, which `p_ask` needs for its
+list. It stops working if you lose edit access, and you can revoke it from
 the same card. Reissuing a token for an account replaces the old one.
 
 Build the Shortcut in the Shortcuts app. It works on any iPhone with Live Text
@@ -437,14 +439,27 @@ Build the Shortcut in the Shortcuts app. It works on any iPhone with Live Text
 2. **Extract Text from Image** (on-device OCR) with *Screenshot* as the input.
 3. **Get Contents of URL**: the URL from Settings, method `POST`, headers
    `apikey: <key>` and `Content-Type: application/json`, and a JSON body with
-   `p_token` (the token) and `p_text` (*Text* from step 2).
-4. **Get Dictionary Value** `message` from *Contents of URL*.
-5. **Show Notification** with *Dictionary Value*.
+   `p_token` (the token), `p_text` (*Text* from step 2) and `p_ask` (Boolean,
+   on).
+4. **Set Variable** `Reply` to *Contents of URL*.
+5. **Get Dictionary Value** `categories` from *Reply*, then **Set Variable**
+   `Categories` to it.
+6. **If** `Categories` **has any value**, with three actions inside it (above
+   *Otherwise*):
+   - **Choose from List** with `Categories`.
+   - **Get Contents of URL**: hold step 3, tap **Duplicate**, drag the copy
+     here, and add one more body field: `p_category` (Text, *Chosen Item*).
+   - **Set Variable** `Reply` to *Contents of URL* (the copy's).
+
+   Leave *Otherwise* empty.
+7. **Get Dictionary Value** `message` from *Reply*.
+8. **Show Notification** with *Dictionary Value*.
 
 Then set **Settings → Accessibility → Touch → Back Tap → Double Tap** to the
 Shortcut, open a transfer receipt and double-tap. The notification reads e.g.
-`Spent Rp 152.500 · KOPI KENANGAN · Food · BCA`. On a failure it shows the
-reason instead, because errors also come back with a `message`.
+`Spent Rp 152.500 · KOPI KENANGAN · Food · BCA`. For a payee Arus doesn't know
+yet, a list of your categories pops up first. On a failure the notification
+shows the reason, because errors also come back with a `message`.
 
 What Arus does with the text (`app.parse_receipt` + `public.quick_add`):
 
@@ -454,14 +469,20 @@ What Arus does with the text (`app.parse_receipt` + `public.quick_add`):
   it uses today in Asia/Jakarta.
 - **Payee:** the line after a label such as *Ke*, *Penerima*, *Tujuan*,
   *Recipient* or *Merchant*.
-- **Category:** whatever this payee got last time from the same account, or
-  *Other* if it's new. Re-file a quick-added row once in the app and the next
-  receipt to that payee follows it. Transfers are learned the same way.
+- **Category:** whatever this payee got last time from the same account. When
+  that would be *Other* (a new payee, a name it couldn't read, or a payee last
+  filed under Other), nothing is booked yet: the Shortcut lists your categories
+  and books the one you pick, and the next receipt to that payee follows it
+  without asking. Picking *Other* means "ask again next time". Cancelling the
+  list books nothing. Transfers are learned the same way and never ask.
+  Without `p_ask`, it books *Other* instead, and re-filing the row in the app
+  is what teaches the payee.
 - **Duplicates:** sending the same screenshot twice books it once. The second
   notification says *Already saved*.
 - **Overrides:** optional body fields win over the parsed ones: `p_amount`,
   `p_payee`, `p_occurred_on`, `p_type` (`income`/`expense`/`transfer`),
-  `p_category`, `p_note`, and `p_to_account` (an account name, which makes it a
+  `p_category` (without `p_type`, its kind sets the type, so *Salary* books
+  income), `p_note`, and `p_to_account` (an account name, which makes it a
   transfer). For example, a copy of the Shortcut with
   `p_to_account: GoPay` on **Triple Tap** books top-ups as transfers.
 

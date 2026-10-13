@@ -18,7 +18,8 @@ const newToken = (db: Db, actor: Actor, account: string) =>
       .rows[0]!.t,
   )
 
-type QuickAddResult = { id: string; duplicate: boolean; message: string }
+/** A booking has id/duplicate; an ask (p_ask) has categories instead. */
+type QuickAddResult = { id?: string; duplicate?: boolean; message: string; categories?: string[] }
 
 /** Named args only; anything omitted takes the function default. */
 const quickAdd = (db: Db, token: string, args: Record<string, unknown> = {}) => {
@@ -178,6 +179,89 @@ describe('quick add', () => {
       const error = await expectDenied(() => quickAdd(db, token, args))
       expect(error.message).toMatch(pattern)
     }
+  })
+
+  describe('with p_ask', () => {
+    const NEXT_DAY = BCA.replace('07 Okt 2026 14:32:10', '08 Okt 2026 09:15:00')
+
+    const booked = () =>
+      asOperator(db, async (d) =>
+        (await d.query<{ n: number }>(
+          `select count(*)::int as n from public.transactions where account_id = $1`, [bca],
+        )).rows[0]!.n,
+      )
+
+    it('asks instead of filing an unknown shop under Other, and books nothing', async () => {
+      await asOperator(db, (d) =>
+        d.query(`update public.categories set archived_at = now()
+                 where workspace_id = $1 and name = 'Education'`, [w.personalA]),
+      )
+      const token = await newToken(db, w.alice, bca)
+      expect(await fromScreenshot(db, token, BCA, { ask: true })).toEqual({
+        message: 'What was Rp 152.500 to KOPI KENANGAN for?',
+        categories: ['Bills', 'Entertainment', 'Food', 'Health', 'Other', 'Shopping', 'Transport'],
+      })
+      expect(await booked()).toBe(0)
+    })
+
+    it('books the pick, then files that shop the same way without asking', async () => {
+      const token = await newToken(db, w.alice, bca)
+      const picked = await fromScreenshot(db, token, BCA, { ask: true, category: 'Food' })
+      expect(picked.message).toBe('Spent Rp 152.500 · KOPI KENANGAN · Food · BCA')
+      expect(await fromScreenshot(db, token, NEXT_DAY, { ask: true })).toMatchObject({
+        duplicate: false, message: 'Spent Rp 152.500 · KOPI KENANGAN · Food · BCA',
+      })
+      expect(await booked()).toBe(2)
+    })
+
+    it('keeps asking when the shop name cannot be read', async () => {
+      const token = await newToken(db, w.alice, bca)
+      const receipt = (day: string) => `PT ABC CORP 2\nTotal Rp10.000,-\n${day}/10/2026`
+      await fromScreenshot(db, token, receipt('07'), { ask: true, category: 'Food' })
+      expect(await fromScreenshot(db, token, receipt('08'), { ask: true })).toMatchObject({
+        message: 'What was Rp 10.000 for?',
+      })
+      expect(await booked()).toBe(1)
+    })
+
+    it('asks again about a shop last filed under Other, and books Other when picked', async () => {
+      const token = await newToken(db, w.alice, bca)
+      await fromScreenshot(db, token, BCA) // the old Shortcut: lands in Other
+      expect(await fromScreenshot(db, token, NEXT_DAY, { ask: true })).toHaveProperty('categories')
+      const other = await fromScreenshot(db, token, NEXT_DAY, { ask: true, category: 'Other' })
+      expect(other.message).toBe('Spent Rp 152.500 · KOPI KENANGAN · Other · BCA')
+      expect(await booked()).toBe(2)
+    })
+
+    it('never asks about a screenshot that is already saved', async () => {
+      const token = await newToken(db, w.alice, bca)
+      const first = await fromScreenshot(db, token, BCA)
+      expect(await fromScreenshot(db, token, BCA, { ask: true })).toMatchObject({
+        id: first.id, duplicate: true,
+      })
+    })
+
+    it('books a learned transfer without asking', async () => {
+      await addAccount(db, w.alice, w.personalA, 'GoPay', 0, '2025-01-01', 'ewallet')
+      const token = await newToken(db, w.alice, bca)
+      await quickAdd(db, token, { payee: 'GOPAY 0812', to_account: 'gopay', type: undefined })
+      const topUp = await fromScreenshot(db, token, BCA.replace('KOPI KENANGAN', 'GOPAY 0812'), {
+        ask: true,
+      })
+      expect(topUp.message).toBe('Moved Rp 152.500 · GOPAY 0812 · BCA → GoPay')
+    })
+
+    it('offers income categories for an income payee and books the pick as income', async () => {
+      const token = await newToken(db, w.alice, bca)
+      await quickAdd(db, token, { type: 'income', payee: 'PT MAJU' }) // lands in Other Income
+      const ask = { type: undefined, payee: 'PT MAJU', ask: true }
+      expect(await quickAdd(db, token, ask)).toEqual({
+        message: 'What was Rp 150.000 from PT MAJU for?',
+        categories: ['Freelance', 'Other Income', 'Salary'],
+      })
+      const picked = await quickAdd(db, token, { ...ask, category: 'Salary' })
+      expect(picked.message).toBe('Received Rp 150.000 · PT MAJU · Salary · BCA')
+    })
   })
 })
 
