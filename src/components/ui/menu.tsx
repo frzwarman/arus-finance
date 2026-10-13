@@ -11,8 +11,8 @@ export function MenuContent({ className, ...props }: ComponentProps<typeof Dropd
       <DropdownMenuPrimitive.Content
         sideOffset={6}
         className={cn(
-          'bg-surface-raised border-line z-50 min-w-52 overflow-hidden rounded-control ' +
-            'border p-1 shadow-lg',
+          'panel-float dialog-pop z-50 min-w-52 overflow-hidden rounded-tile border p-1.5 ' +
+            'origin-(--radix-dropdown-menu-content-transform-origin)',
           className,
         )}
         {...props}
@@ -25,7 +25,7 @@ export function MenuItem({ className, ...props }: ComponentProps<typeof Dropdown
   return (
     <DropdownMenuPrimitive.Item
       className={cn(
-        'text-ink flex cursor-default items-center gap-2 rounded-md px-2 py-2 text-sm outline-none ' +
+        'text-ink flex cursor-default items-center gap-2.5 rounded-[0.625rem] px-2.5 py-2.5 text-sm font-medium outline-none ' +
           'select-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface-sunken ' +
           "[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-ink-faint",
         className,
@@ -58,7 +58,7 @@ export function MenuRadioItem({
   return (
     <DropdownMenuPrimitive.RadioItem
       className={cn(
-        'text-ink relative flex cursor-default items-center gap-2 rounded-md py-2 pr-2 pl-8 text-sm ' +
+        'text-ink relative flex cursor-default items-center gap-2.5 rounded-[0.625rem] py-2.5 pr-2.5 pl-8 text-sm font-medium ' +
           'outline-none select-none data-[highlighted]:bg-surface-sunken',
         className,
       )}

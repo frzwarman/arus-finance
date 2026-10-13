@@ -4,7 +4,7 @@ import { CheckCircle2, ShieldOff } from 'lucide-react'
 import { useState } from 'react'
 import { qk } from '@/app/query'
 import { Button } from '@/components/ui/button'
-import { AuthMark, AuthShell, LoadingScreen, SignInScreen } from '@/features/auth/screens'
+import { AuthPanel, AuthShell, LoadingScreen, SignInScreen } from '@/features/auth/screens'
 import { useSession, useWorkspace } from '@/features/auth/session'
 import { messageFor } from '@/lib/errors'
 import { supabase } from '@/lib/supabase'
@@ -43,26 +43,26 @@ export function InvitePage({ token }: { token: string }) {
   if (done) {
     return (
       <AuthShell>
-        <AuthMark />
-        <div className="glass glass-edge rounded-card border p-6">
-          <CheckCircle2 className="text-income size-6" aria-hidden />
-          <h1 className="text-ink mt-3 text-lg font-semibold">You are in</h1>
+        <AuthPanel>
+          <span className="bg-income-soft text-income grid size-10 place-items-center rounded-full">
+            <CheckCircle2 className="size-5" aria-hidden />
+          </span>
+          <h1 className="text-ink mt-3 text-2xl leading-tight">You are in</h1>
           <p className="text-ink-soft mt-2 text-sm">
             The workspace has been added to your account and is now selected.
           </p>
           <Button className="mt-5" variant="primary" onClick={() => void navigate({ to: '/' })}>
-            Go to the dashboard
+            Go to Home
           </Button>
-        </div>
+        </AuthPanel>
       </AuthShell>
     )
   }
 
   return (
     <AuthShell>
-      <AuthMark />
-      <div className="glass glass-edge rounded-card border p-6">
-        <h1 className="text-ink text-lg font-semibold">You have been invited</h1>
+      <AuthPanel>
+        <h1 className="text-ink text-2xl leading-tight">You have been invited</h1>
         <p className="text-ink-soft mt-2 text-sm">
           You are signed in as <span className="text-ink font-medium">{email}</span>. An invitation
           only works for the address it was sent to. If that is not you, sign out and sign in with
@@ -72,7 +72,7 @@ export function InvitePage({ token }: { token: string }) {
         {accept.error ? (
           <div
             role="alert"
-            className="border-expense/40 bg-expense-soft mt-4 flex gap-2 rounded-control border p-3"
+            className="border-expense/30 bg-expense-soft mt-4 flex gap-2 rounded-tile border p-3"
           >
             <ShieldOff className="text-expense size-4 shrink-0" aria-hidden />
             <p className="text-ink-soft text-sm">{messageFor(accept.error)}</p>
@@ -87,7 +87,7 @@ export function InvitePage({ token }: { token: string }) {
             Not now
           </Button>
         </div>
-      </div>
+      </AuthPanel>
     </AuthShell>
   )
 }

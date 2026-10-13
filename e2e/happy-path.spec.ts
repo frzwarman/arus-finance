@@ -89,27 +89,27 @@ test('a new member can set up their money and read it back', async ({ page }) =>
     return page.getByRole('dialog')
   }
 
+  // Accounts and categories are one-tap chips in groups named by their labels.
+  const pick = (dialog: ReturnType<Page['getByRole']>, group: string, name?: string) => {
+    const buttons = dialog.getByRole('group', { name: group }).getByRole('button')
+    return (name ? buttons.filter({ hasText: name }) : buttons).first().click()
+  }
+
   const income = await addTransaction('Income', '2000000')
-  await income.getByLabel('Account').click()
-  await page.getByRole('option', { name: 'Bank' }).click()
-  await income.getByLabel('Category').click()
-  await page.getByRole('option').first().click()
+  await pick(income, 'Account', 'Bank')
+  await pick(income, 'Category')
   await page.getByRole('button', { name: 'Add transaction', exact: true }).last().click()
   await expect(page.getByRole('dialog')).toBeHidden()
 
   const expense = await addTransaction('Expense', '250000')
-  await expense.getByLabel('Account').click()
-  await page.getByRole('option', { name: 'Bank' }).click()
-  await expense.getByLabel('Category').click()
-  await page.getByRole('option').first().click()
+  await pick(expense, 'Account', 'Bank')
+  await pick(expense, 'Category')
   await page.getByRole('button', { name: 'Add transaction', exact: true }).last().click()
   await expect(page.getByRole('dialog')).toBeHidden()
 
   const transfer = await addTransaction('Transfer', '100000')
-  await transfer.getByLabel('From account').click()
-  await page.getByRole('option', { name: 'Bank' }).click()
-  await transfer.getByLabel('To account').click()
-  await page.getByRole('option', { name: 'Cash' }).click()
+  await pick(transfer, 'From account', 'Bank')
+  await pick(transfer, 'To account', 'Cash')
   await page.getByRole('button', { name: 'Add transaction', exact: true }).last().click()
   await expect(page.getByRole('dialog')).toBeHidden()
 
@@ -121,9 +121,9 @@ test('a new member can set up their money and read it back', async ({ page }) =>
   await expect(page.getByText('Rp 500.000').first()).toBeVisible()
 
   // --- the numbers the spec pins down --------------------------------------
-  await page.getByRole('link', { name: 'Dashboard' }).click()
+  await page.getByRole('link', { name: 'Home' }).click()
   await expect(page.getByText('Rp 2.750.000')).toBeVisible() // total balance
-  await expect(page.getByText('Rp 2.000.000')).toBeVisible() // income
+  await expect(page.getByText('Rp 2.000.000').first()).toBeVisible() // income (wallet + recent)
   await expect(page.getByText('Rp 250.000').first()).toBeVisible() // expenses
   await expect(page.getByText('Rp 1.750.000')).toBeVisible() // net
 

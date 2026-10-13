@@ -1,12 +1,28 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, Camera, Check, Copy, Download, Smartphone, Tags, Trash2, Users } from 'lucide-react'
-import { useRef, useState } from 'react'
+import {
+  Camera,
+  ChartPie,
+  Check,
+  ChevronRight,
+  Copy,
+  LogOut,
+  Monitor,
+  Moon,
+  Smartphone,
+  Sun,
+  Tags,
+  Trash2,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react'
+import { useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useTheme, type Theme } from '@/app/theme'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ErrorState, Skeleton } from '@/components/ui/feedback'
+import { ErrorState, ListSkeleton, Skeleton } from '@/components/ui/feedback'
 import {
   Field,
   Input,
@@ -16,6 +32,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/field'
+import { ChipGroup, PageHeader } from '@/components/ui/page'
+import { IconTile, type PopTone } from '@/components/ui/tile'
 import { useAccounts } from '@/features/accounts/api'
 import { useSession, useWorkspace } from '@/features/auth/session'
 import { formatTimestamp } from '@/lib/dates'
@@ -29,12 +47,15 @@ import {
 } from './api'
 import { fileToAvatarDataUrl } from './avatar'
 
-const THEMES: { value: Theme; label: string }[] = [
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-  { value: 'system', label: 'Match system' },
+const THEMES: { value: Theme; label: string; icon: LucideIcon }[] = [
+  { value: 'light', label: 'Light', icon: Sun },
+  { value: 'dark', label: 'Dark', icon: Moon },
+  { value: 'system', label: 'System', icon: Monitor },
 ]
 
+type MenuItem = { to: string; label: string; hint: string; icon: LucideIcon; tone: PopTone }
+
+/** On phones this is the "Me" tab: who you are, where everything else lives, and the way out. */
 export function SettingsPage() {
   const { userId, email, signOut } = useSession()
   const { active, isOwner, canWrite } = useWorkspace()
@@ -46,25 +67,36 @@ export function SettingsPage() {
   const [photoError, setPhotoError] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const row = profile.data
+  const name = row?.display_name?.trim() || null
+
+  const menu: MenuItem[] = [
+    { to: '/accounts', label: 'Accounts', hint: 'Banks, e-wallets and cash', icon: Wallet, tone: 'ocean' },
+    { to: '/settings/categories', label: 'Categories', hint: 'Rename, recolour or archive', icon: Tags, tone: 'bubblegum' },
+    {
+      to: '/settings/workspaces',
+      label: 'Workspaces and members',
+      hint: isOwner ? 'Share a workspace and manage roles' : 'See who has access',
+      icon: Users,
+      tone: 'sky',
+    },
+    { to: '/reports', label: 'Reports and export', hint: 'Charts and a CSV of your transactions', icon: ChartPie, tone: 'grape' },
+  ]
 
   return (
     <div className="max-w-2xl space-y-4">
-      <div>
-        <h1 className="text-ink text-xl font-semibold tracking-tight">Settings</h1>
-        <p className="text-ink-soft text-sm">Your account, this workspace, and your data.</p>
-      </div>
+      <PageHeader title="Settings" />
 
       <Card>
-        <CardHeader>
-          <div>
-            <CardTitle>Profile</CardTitle>
-            <CardDescription>
-              Signed in as {email}. Your email comes from Google and cannot be changed here.
-            </CardDescription>
-          </div>
-        </CardHeader>
-        <CardBody>
-          {profile.isPending ? <Skeleton className="h-10 w-full" /> : null}
+        <CardBody className="pt-4 sm:pt-5">
+          {profile.isPending ? (
+            <div className="flex items-center gap-4">
+              <Skeleton className="size-[5.375rem] shrink-0 rounded-full" />
+              <div className="min-w-0 flex-1 space-y-2.5">
+                <Skeleton className="h-5 w-36" />
+                <Skeleton className="h-3.5 w-48 max-w-full" />
+              </div>
+            </div>
+          ) : null}
           {profile.error ? (
             <ErrorState
               message={messageFor(profile.error)}
@@ -72,14 +104,48 @@ export function SettingsPage() {
             />
           ) : null}
           {row ? (
-            <div className="flex flex-wrap items-start gap-5">
-              <div className="flex flex-col items-center gap-2">
-                <Avatar
-                  src={row.avatar_url}
-                  name={row.display_name}
-                  email={email}
-                  className="size-16 text-lg"
-                />
+            <>
+              <div className="flex items-center gap-4">
+                {/* Jade ring around the photo: the profile-page look. */}
+                <span className="brand-tile shrink-0 rounded-full p-[3px]">
+                  <Avatar
+                    src={row.avatar_url}
+                    name={row.display_name}
+                    email={email}
+                    className="border-surface-raised size-20 border-[3px] text-2xl font-extrabold"
+                  />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-ink text-xl leading-tight font-extrabold break-words">
+                    {name ?? email}
+                  </h2>
+                  {name ? <p className="text-ink-soft mt-0.5 text-sm break-words">{email}</p> : null}
+                  <div className="mt-3 flex items-center gap-1">
+                    <Button variant="secondary" size="sm" onClick={() => fileRef.current?.click()}>
+                      <Camera aria-hidden />
+                      Photo
+                    </Button>
+                    {row.avatar_url ? (
+                      <Button
+                        variant="ghost"
+                        size="iconSm"
+                        aria-label="Remove photo"
+                        onClick={() => {
+                          setPhotoError(null)
+                          update.mutate(
+                            { avatarUrl: null, updatedAt: row.updated_at },
+                            {
+                              onSuccess: () => toast.success('Photo removed'),
+                              onError: (err) => setPhotoError(messageFor(err)),
+                            },
+                          )
+                        }}
+                      >
+                        <Trash2 aria-hidden />
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
                 <input
                   ref={fileRef}
                   type="file"
@@ -102,39 +168,15 @@ export function SettingsPage() {
                       .catch((err) => setPhotoError(messageFor(err)))
                   }}
                 />
-                <div className="flex items-center gap-1">
-                  <Button variant="secondary" size="sm" onClick={() => fileRef.current?.click()}>
-                    <Camera aria-hidden />
-                    Photo
-                  </Button>
-                  {row.avatar_url ? (
-                    <Button
-                      variant="ghost"
-                      size="iconSm"
-                      aria-label="Remove photo"
-                      onClick={() => {
-                        setPhotoError(null)
-                        update.mutate(
-                          { avatarUrl: null, updatedAt: row.updated_at },
-                          {
-                            onSuccess: () => toast.success('Photo removed'),
-                            onError: (err) => setPhotoError(messageFor(err)),
-                          },
-                        )
-                      }}
-                    >
-                      <Trash2 aria-hidden />
-                    </Button>
-                  ) : null}
-                </div>
-                {photoError ? (
-                  <p role="alert" className="text-expense max-w-40 text-center text-xs">
-                    {photoError}
-                  </p>
-                ) : null}
               </div>
+              {photoError ? (
+                <p role="alert" className="text-expense mt-3 text-xs font-medium">
+                  {photoError}
+                </p>
+              ) : null}
+
               <form
-                className="flex min-w-56 flex-1 flex-wrap items-end gap-3"
+                className="border-line mt-4 flex items-end gap-2 border-t pt-4"
                 onSubmit={(event) => {
                   event.preventDefault()
                   const field = new FormData(event.currentTarget).get('display_name')
@@ -150,7 +192,7 @@ export function SettingsPage() {
                   )
                 }}
               >
-                <Field label="Display name" error={error ?? undefined} className="min-w-56 flex-1">
+                <Field label="Display name" error={error ?? undefined} className="min-w-0 flex-1">
                   {(props) => (
                     <Input
                       {...props}
@@ -166,118 +208,78 @@ export function SettingsPage() {
                   Save
                 </Button>
               </form>
-            </div>
+            </>
           ) : null}
         </CardBody>
       </Card>
 
       <Card>
-        <CardHeader>
+        <ul className="divide-line divide-y p-2">
+          {menu.map((item) => (
+            <MenuRow key={item.to} {...item} />
+          ))}
+        </ul>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-3">
           <div>
             <CardTitle>Appearance</CardTitle>
             <CardDescription>Applies on this device only.</CardDescription>
           </div>
         </CardHeader>
         <CardBody>
-          <div role="radiogroup" aria-label="Theme" className="flex flex-wrap gap-2">
-            {THEMES.map((option) => (
-              <Button
-                key={option.value}
-                role="radio"
-                aria-checked={theme === option.value}
-                variant={theme === option.value ? 'primary' : 'secondary'}
-                onClick={() => setTheme(option.value)}
-              >
-                {option.label}
-              </Button>
-            ))}
-          </div>
-        </CardBody>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <div>
-            <CardTitle>{active?.name ?? 'Workspace'}</CardTitle>
-            <CardDescription>
-              {active?.kind === 'personal'
-                ? 'Your personal workspace. Nobody else can be invited to it.'
-                : 'A shared workspace.'}
-            </CardDescription>
-          </div>
-        </CardHeader>
-        <CardBody className="space-y-2">
-          <SettingsLink
-            to="/settings/categories"
-            icon={Tags}
-            title="Categories"
-            body="Rename, recolour, or archive the categories used for income and expenses."
-          />
-          <SettingsLink
-            to="/settings/workspaces"
-            icon={Users}
-            title="Workspaces and members"
-            body={
-              isOwner
-                ? 'Create shared workspaces, invite people, and manage roles.'
-                : 'See who has access to this workspace.'
-            }
-          />
-          <SettingsLink
-            to="/transactions"
-            icon={Download}
-            title="Export your data"
-            body="Download every transaction matching your filters as a CSV file."
+          <ChipGroup
+            label="Theme"
+            value={theme}
+            options={THEMES}
+            onChange={setTheme}
           />
         </CardBody>
       </Card>
 
       {active && canWrite ? <QuickAddCard workspaceId={active.id} /> : null}
 
-      <Card>
-        <CardHeader>
-          <div>
-            <CardTitle>Sign out</CardTitle>
-            <CardDescription>
-              Signing out clears every cached figure from this browser.
-            </CardDescription>
-          </div>
-        </CardHeader>
-        <CardBody>
-          <Button variant="secondary" onClick={() => void signOut()}>
-            Sign out
-          </Button>
-        </CardBody>
-      </Card>
+      <div className="pt-2">
+        <button
+          type="button"
+          onClick={() => void signOut()}
+          className="pressable bg-expense-soft text-expense flex h-12 w-full items-center justify-center gap-2 rounded-full text-sm font-bold hover:brightness-[0.97] dark:hover:brightness-110"
+        >
+          <LogOut className="size-4" aria-hidden />
+          Sign out
+        </button>
+        <p className="text-ink-faint mt-2 text-center text-xs">
+          Signing out clears every cached figure from this browser.
+        </p>
+      </div>
     </div>
   )
 }
 
-function SettingsLink({
-  to,
-  icon: Icon,
-  title,
-  body,
-}: {
-  to: string
-  icon: typeof Tags
-  title: string
-  body: string
-}) {
+/**
+ * One row of the profile menu. The link's name is just the label; the hint
+ * is read as its description, so "Categories" stays "Categories".
+ */
+function MenuRow({ to, label, hint, icon, tone }: MenuItem) {
+  const hintId = useId()
   return (
-    <Link
-      to={to}
-      className="border-line hover:bg-surface-sunken flex items-center gap-3 rounded-control border p-3 transition-colors"
-    >
-      <span className="bg-surface-sunken text-ink-soft grid size-9 shrink-0 place-items-center rounded-lg">
-        <Icon className="size-4" aria-hidden />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="text-ink block text-sm font-medium">{title}</span>
-        <span className="text-ink-soft block text-xs">{body}</span>
-      </span>
-      <ArrowRight className="text-ink-faint size-4 shrink-0" aria-hidden />
-    </Link>
+    <li>
+      <Link
+        to={to}
+        aria-describedby={hintId}
+        className="pressable hover:bg-surface-sunken flex min-h-14 items-center gap-3 rounded-tile px-2 py-2.5"
+      >
+        <IconTile icon={icon} tone={tone} />
+        <span className="min-w-0 flex-1">
+          <span className="text-ink block text-sm font-bold">{label}</span>
+          <span id={hintId} aria-hidden className="text-ink-soft block truncate text-xs">
+            {hint}
+          </span>
+        </span>
+        <ChevronRight className="text-ink-faint size-5 shrink-0" aria-hidden />
+      </Link>
+    </li>
   )
 }
 
@@ -297,8 +299,9 @@ function QuickAddCard({ workspaceId }: { workspaceId: string }) {
   const nameOf = (id: string) => accounts.data?.find((a) => a.id === id)?.name ?? 'Archived account'
 
   return (
-    <Card>
-      <CardHeader>
+    // Home's "Quick add" shortcut lands here; the margin clears the sticky header.
+    <Card id="quick-add" className="scroll-mt-20">
+      <CardHeader className="pb-3">
         <div>
           <CardTitle>iPhone quick add</CardTitle>
           <CardDescription>
@@ -311,8 +314,8 @@ function QuickAddCard({ workspaceId }: { workspaceId: string }) {
         {token ? (
           <div className="space-y-3">
             <p className="text-ink-soft text-sm">
-              Paste these into your Shortcut. The token is shown once — create a new one if it
-              is lost.
+              Paste these into your Shortcut. The token is shown once, so create a new one if
+              it is lost.
             </p>
             <CopyField label="URL" value={QUICK_ADD_URL} />
             <CopyField label="apikey header" value={import.meta.env.VITE_SUPABASE_ANON_KEY ?? ''} />
@@ -358,15 +361,17 @@ function QuickAddCard({ workspaceId }: { workspaceId: string }) {
           </div>
         )}
 
+        {tokens.isPending ? <ListSkeleton rows={1} /> : null}
         {tokens.error ? (
           <ErrorState message={messageFor(tokens.error)} onRetry={() => void tokens.refetch()} />
         ) : null}
         {tokens.data?.length ? (
-          <ul className="divide-line border-line divide-y rounded-control border">
+          <ul className="divide-line border-line divide-y border-t">
             {tokens.data.map((t) => (
-              <li key={t.id} className="flex items-center gap-3 p-3">
+              <li key={t.id} className="flex items-center gap-3 py-3">
+                <IconTile icon={Smartphone} tone="mint" />
                 <span className="min-w-0 flex-1">
-                  <span className="text-ink block text-sm font-medium">{nameOf(t.account_id)}</span>
+                  <span className="text-ink block truncate text-sm font-bold">{nameOf(t.account_id)}</span>
                   <span className="text-ink-soft block text-xs">
                     {t.last_used_at ? `Last used ${formatTimestamp(t.last_used_at)}` : 'Never used'}
                   </span>
@@ -376,6 +381,7 @@ function QuickAddCard({ workspaceId }: { workspaceId: string }) {
                   size="iconSm"
                   aria-label={`Revoke token for ${nameOf(t.account_id)}`}
                   disabled={revoke.isPending}
+                  loading={revoke.isPending && revoke.variables === t.id}
                   onClick={() =>
                     revoke.mutate(t.id, {
                       onSuccess: () => toast.success('Token revoked'),
@@ -400,20 +406,27 @@ function CopyField({ label, value }: { label: string; value: string }) {
     <Field label={label}>
       {(props) => (
         <div className="flex gap-2">
-          <Input {...props} readOnly value={value} onFocus={(e) => e.target.select()} />
+          <Input
+            {...props}
+            readOnly
+            value={value}
+            className="font-mono"
+            onFocus={(e) => e.target.select()}
+          />
           <Button
             variant="secondary"
+            size="icon"
             aria-label={`Copy ${label}`}
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(value)
                 setCopied(true)
               } catch {
-                toast.error('Copy failed — select the text and copy it manually')
+                toast.error('Copy failed. Select the text and copy it manually.')
               }
             }}
           >
-            {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+            {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
           </Button>
         </div>
       )}

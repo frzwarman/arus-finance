@@ -27,7 +27,7 @@ export function DialogContent({
       <DialogPrimitive.Overlay className={OVERLAY} />
       <DialogPrimitive.Content
         className={cn(
-          'dialog-sheet glass-strong glass-edge fixed z-50 flex flex-col border',
+          'dialog-sheet panel-float fixed z-50 flex flex-col border',
           'inset-x-0 bottom-0 max-h-[92dvh] rounded-t-card',
           'sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-h-[88dvh] sm:w-full',
           'sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-card',
@@ -35,9 +35,10 @@ export function DialogContent({
         )}
         {...props}
       >
-        <div className="border-line flex items-start justify-between gap-3 border-b p-4 sm:p-5">
+        <span className="bg-line-strong mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full sm:hidden" aria-hidden />
+        <div className="flex items-start justify-between gap-3 px-4 pt-3 pb-2 sm:px-5 sm:pt-5">
           <div>
-            <DialogPrimitive.Title className="text-ink text-base font-semibold">
+            <DialogPrimitive.Title className="text-ink text-lg font-extrabold tracking-tight">
               {title}
             </DialogPrimitive.Title>
             {description ? (
@@ -69,6 +70,7 @@ export function ConfirmDialog({
   confirmLabel = 'Delete',
   onConfirm,
   loading,
+  destructive = true,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -77,6 +79,8 @@ export function ConfirmDialog({
   confirmLabel?: string
   onConfirm: () => void
   loading?: boolean
+  /** False for reversible confirmations (restore), which get a primary button. */
+  destructive?: boolean
 }) {
   return (
     <AlertDialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -84,11 +88,11 @@ export function ConfirmDialog({
         <AlertDialogPrimitive.Overlay className={OVERLAY} />
         <AlertDialogPrimitive.Content
           className={
-            'dialog-pop glass-strong glass-edge fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] ' +
+            'dialog-pop panel-float fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] ' +
             'max-w-md -translate-x-1/2 -translate-y-1/2 rounded-card border p-5'
           }
         >
-          <AlertDialogPrimitive.Title className="text-ink text-base font-semibold">
+          <AlertDialogPrimitive.Title className="text-ink text-lg font-extrabold tracking-tight">
             {title}
           </AlertDialogPrimitive.Title>
           <AlertDialogPrimitive.Description asChild>
@@ -98,7 +102,7 @@ export function ConfirmDialog({
             <AlertDialogPrimitive.Cancel asChild>
               <Button variant="secondary">Cancel</Button>
             </AlertDialogPrimitive.Cancel>
-            <Button variant="danger" onClick={onConfirm} loading={loading}>
+            <Button variant={destructive ? 'danger' : 'primary'} onClick={onConfirm} loading={loading}>
               {confirmLabel}
             </Button>
           </div>

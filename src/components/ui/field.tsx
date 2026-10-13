@@ -16,14 +16,14 @@ const CONTROL =
 export function Label({ className, ...props }: ComponentProps<typeof LabelPrimitive.Root>) {
   return (
     <LabelPrimitive.Root
-      className={cn('text-ink text-sm leading-none font-medium', className)}
+      className={cn('text-ink text-sm leading-none font-semibold', className)}
       {...props}
     />
   )
 }
 
 export function Input({ className, ...props }: ComponentProps<'input'>) {
-  return <input className={cn(CONTROL, 'h-10', className)} {...props} />
+  return <input className={cn(CONTROL, 'h-11', className)} {...props} />
 }
 
 /**
@@ -32,11 +32,20 @@ export function Input({ className, ...props }: ComponentProps<'input'>) {
  * the cursor to the end. Works uncontrolled (react-hook-form's register) and
  * controlled alike, because the DOM value is rewritten before onChange runs.
  */
-export function AmountInput({ className, onChange, ...props }: ComponentProps<'input'>) {
+export function AmountInput({
+  className,
+  onChange,
+  variant,
+  ...props
+}: ComponentProps<'input'> & { variant?: 'hero' }) {
+  const hero = variant === 'hero'
   return (
     <div className="relative">
       <span
-        className="text-ink-faint pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-medium"
+        className={cn(
+          'pointer-events-none absolute inset-y-0 flex items-center font-medium',
+          hero ? 'text-ink-soft left-5 text-2xl font-extrabold' : 'text-ink-faint left-3 text-sm',
+        )}
         aria-hidden
       >
         Rp
@@ -46,7 +55,14 @@ export function AmountInput({ className, onChange, ...props }: ComponentProps<'i
         inputMode="numeric"
         autoComplete="off"
         {...props}
-        className={cn(CONTROL, 'tnum h-10 pl-10', className)}
+        className={cn(
+          CONTROL,
+          'tnum font-semibold',
+          hero
+            ? 'bg-surface-sunken h-16 rounded-tile border-transparent pl-16 text-[2rem] font-extrabold tracking-tight sm:text-[2rem]'
+            : 'h-11 pl-10',
+          className,
+        )}
         onChange={(e) => {
           const el = e.target
           const typedLeft = countTyped(el.value.slice(0, el.selectionStart ?? el.value.length))
@@ -98,17 +114,23 @@ export function Field({
   error?: string
   hint?: string
   required?: boolean
-  children: (props: { id: string; 'aria-describedby': string | undefined; 'aria-invalid': boolean }) => ReactNode
+  /** Spread `props` onto the control. Non-input controls (a group of
+      choice buttons) name themselves with `labelId` via aria-labelledby. */
+  children: (
+    props: { id: string; 'aria-describedby': string | undefined; 'aria-invalid': boolean },
+    extra: { labelId: string },
+  ) => ReactNode
   className?: string
 }) {
   const id = useId()
+  const labelId = `${id}-label`
   const errorId = `${id}-error`
   const hintId = `${id}-hint`
   const describedBy = [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ')
 
   return (
     <div className={cn('space-y-1.5', className)}>
-      <Label htmlFor={id}>
+      <Label id={labelId} htmlFor={id}>
         {label}
         {required ? (
           <span className="text-expense ml-0.5" aria-hidden>
@@ -116,11 +138,14 @@ export function Field({
           </span>
         ) : null}
       </Label>
-      {children({
-        id,
-        'aria-describedby': describedBy || undefined,
-        'aria-invalid': Boolean(error),
-      })}
+      {children(
+        {
+          id,
+          'aria-describedby': describedBy || undefined,
+          'aria-invalid': Boolean(error),
+        },
+        { labelId },
+      )}
       {hint && !error ? (
         <p id={hintId} className="text-ink-faint text-xs">
           {hint}
@@ -145,7 +170,7 @@ export function SelectTrigger({
 }: ComponentProps<typeof SelectPrimitive.Trigger>) {
   return (
     <SelectPrimitive.Trigger
-      className={cn(CONTROL, 'flex h-10 items-center justify-between gap-2 text-left', className)}
+      className={cn(CONTROL, 'flex h-11 items-center justify-between gap-2 text-left', className)}
       {...props}
     >
       {children}
@@ -167,13 +192,13 @@ export function SelectContent({
         position="popper"
         sideOffset={4}
         className={cn(
-          'bg-surface-raised border-line z-50 max-h-72 min-w-[var(--radix-select-trigger-width)] ' +
-            'overflow-hidden rounded-control border shadow-lg',
+          'panel-float z-50 max-h-72 min-w-[var(--radix-select-trigger-width)] ' +
+            'overflow-hidden rounded-tile border',
           className,
         )}
         {...props}
       >
-        <SelectPrimitive.Viewport className="p-1">{children}</SelectPrimitive.Viewport>
+        <SelectPrimitive.Viewport className="p-1.5">{children}</SelectPrimitive.Viewport>
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>
   )
@@ -187,7 +212,7 @@ export function SelectItem({
   return (
     <SelectPrimitive.Item
       className={cn(
-        'text-ink relative flex cursor-default items-center gap-2 rounded-md py-2 pr-2 pl-8 text-sm ' +
+        'text-ink relative flex cursor-default items-center gap-2 rounded-[0.625rem] py-2.5 pr-2.5 pl-8 text-sm font-medium ' +
           'outline-none select-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface-sunken',
         className,
       )}

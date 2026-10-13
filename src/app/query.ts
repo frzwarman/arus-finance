@@ -54,6 +54,17 @@ export function createQueryClient(): QueryClient {
 }
 
 /**
+ * placeholderData for workspace queries: while a new month or range loads,
+ * keep showing the last result so the screen does not flash skeletons, but
+ * only if it came from the same workspace. Workspace keys carry the id at
+ * index 1, so a switch never paints the previous workspace's numbers.
+ */
+export function keepInWorkspace(workspaceId: string) {
+  return <T,>(previous: T | undefined, previousQuery: { queryKey: readonly unknown[] } | undefined) =>
+    previousQuery?.queryKey[1] === workspaceId ? previous : undefined
+}
+
+/**
  * Called when the active workspace changes. In-flight requests for the old
  * workspace are aborted so a slow response cannot land in the new one's UI.
  */

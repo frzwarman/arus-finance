@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addDays,
   addMonths,
   endOfMonth,
   formatMonth,
@@ -42,6 +43,16 @@ describe('month boundaries', () => {
 
   it('produces inclusive ranges', () => {
     expect(monthRange('2025-03-17')).toEqual({ from: '2025-03-01', to: '2025-03-31' })
+  })
+})
+
+describe('addDays', () => {
+  it('steps across month, year and leap-day boundaries', () => {
+    expect(addDays('2026-10-13', -1)).toBe('2026-10-12')
+    expect(addDays('2026-10-01', -1)).toBe('2026-09-30')
+    expect(addDays('2026-01-01', -1)).toBe('2025-12-31')
+    expect(addDays('2024-02-28', 1)).toBe('2024-02-29')
+    expect(addDays('2025-02-28', 1)).toBe('2025-03-01')
   })
 })
 

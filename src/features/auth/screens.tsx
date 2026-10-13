@@ -1,40 +1,58 @@
-import { AlertTriangle, LogOut, ShieldOff, Loader2 } from 'lucide-react'
+import { LogOut } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { WaveMark } from '@/components/wave-mark'
+import { Waves } from '@/components/waves'
 import { Button } from '@/components/ui/button'
 import { messageFor } from '@/lib/errors'
 import { signInWithGoogle, useSession } from './session'
 
+/**
+ * Every screen outside the app (sign-in, verification, errors, invitations,
+ * not found) opens like Home does: a jade band with the Arus wave mark, and a
+ * card riding up over its edge.
+ */
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md">{children}</div>
+    <div className="min-h-dvh pb-10">
+      <div className="band relative h-[40dvh] min-h-64 overflow-hidden rounded-b-[2.5rem]">
+        <Waves className="h-32" />
+        <div className="mx-auto flex h-full max-w-md flex-col px-5 pt-6">
+          <Mark />
+          <div className="grid flex-1 place-items-center pb-16">
+            <WaveMark onBand className="w-48" />
+          </div>
+        </div>
+      </div>
+      <div className="relative z-10 mx-auto -mt-20 w-full max-w-md px-4">{children}</div>
     </div>
   )
 }
 
 function Mark() {
   return (
-    <div className="mb-6 flex items-center gap-2.5">
-      <span className="brand-tile grid size-9 place-items-center rounded-xl">
+    <div className="flex items-center gap-2.5">
+      <span className="grid size-9 place-items-center rounded-xl bg-white/15">
         <svg viewBox="0 0 32 32" className="size-6" aria-hidden>
-          <path
-            d="M6 20c4-6 6 2 10-4s6 2 10-4"
-            stroke="white"
-            strokeWidth="3"
-            strokeLinecap="round"
-            fill="none"
-          />
+          <path d="M6 20c4-6 6 2 10-4s6 2 10-4" stroke="white" strokeWidth="3" strokeLinecap="round" fill="none" />
         </svg>
       </span>
-      <span className="text-ink font-display text-lg font-semibold tracking-tight">Arus</span>
+      <span className="text-lg font-extrabold tracking-tight text-white" translate="no">
+        Arus
+      </span>
     </div>
   )
 }
 
+/** The card that sits on the band. */
+function Panel({ children }: { children: ReactNode }) {
+  return <div className="panel rounded-card border p-6">{children}</div>
+}
+
+/** The currents run faster here: they are standing in for a spinner. */
 export function LoadingScreen({ label = 'Loading' }: { label?: string }) {
   return (
     <div className="grid min-h-dvh place-items-center" role="status" aria-live="polite">
-      <Loader2 className="text-ink-faint size-6 animate-spin" aria-hidden />
+      <WaveMark period={1.4} className="w-24" />
       <span className="sr-only">{label}</span>
     </div>
   )
@@ -46,39 +64,38 @@ export function SignInScreen({ next }: { next?: string }) {
 
   return (
     <Shell>
-      <Mark />
-      <h1 className="text-ink text-3xl leading-[1.1] font-semibold tracking-tight sm:text-4xl">
-        See where your money flows
-      </h1>
-      <p className="text-ink-soft mt-2 text-sm">
-        Sign in to get your own private workspace. Shared workspaces are joined by invitation.
-      </p>
-
-      <Button
-        variant="primary"
-        size="lg"
-        className="mt-6 w-full"
-        loading={busy}
-        onClick={async () => {
-          setBusy(true)
-          setError(null)
-          try {
-            await signInWithGoogle(next)
-          } catch (err) {
-            setError(messageFor(err, 'Could not start sign-in.'))
-            setBusy(false)
-          }
-        }}
-      >
-        <GoogleMark />
-        Continue with Google
-      </Button>
-
-      {error ? (
-        <p role="alert" className="text-expense mt-3 text-sm">
-          {error}
+      <Panel>
+        <h1 className="text-ink text-3xl leading-[1.1] sm:text-4xl">See where your money flows</h1>
+        <p className="text-ink-soft mt-3 text-sm">
+          Sign in to get your own private workspace. Shared workspaces are joined by invitation.
         </p>
-      ) : null}
+
+        <Button
+          variant="primary"
+          size="lg"
+          className="mt-6 w-full"
+          loading={busy}
+          onClick={async () => {
+            setBusy(true)
+            setError(null)
+            try {
+              await signInWithGoogle(next)
+            } catch (err) {
+              setError(messageFor(err, 'Could not start sign-in.'))
+              setBusy(false)
+            }
+          }}
+        >
+          <GoogleMark />
+          Continue with Google
+        </Button>
+
+        {error ? (
+          <p role="alert" className="text-expense mt-3 text-sm font-medium">
+            {error}
+          </p>
+        ) : null}
+      </Panel>
     </Shell>
   )
 }
@@ -117,12 +134,10 @@ export function EmailNotVerifiedScreen() {
   const { email, signOut, refetchAccess } = useSession()
   return (
     <Shell>
-      <Mark />
-      <div className="glass glass-edge rounded-card border p-6">
-        <ShieldOff className="text-ink-faint size-6" aria-hidden />
-        <h1 className="text-ink mt-3 text-lg font-semibold">Verify your email address</h1>
+      <Panel>
+        <h1 className="text-ink text-2xl leading-tight">Verify your email address</h1>
         <p className="text-ink-soft mt-2 text-sm">
-          You are signed in as <span className="text-ink font-medium">{email}</span>, but this
+          You are signed in as <span className="text-ink font-semibold">{email}</span>, but this
           address has not been verified, so Arus cannot create your workspace.
         </p>
         <p className="text-ink-soft mt-2 text-sm">
@@ -130,7 +145,7 @@ export function EmailNotVerifiedScreen() {
           instead, then check again.
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={refetchAccess}>
+          <Button variant="primary" onClick={refetchAccess}>
             Check again
           </Button>
           <Button variant="ghost" onClick={() => void signOut()}>
@@ -138,7 +153,7 @@ export function EmailNotVerifiedScreen() {
             Sign out
           </Button>
         </div>
-      </div>
+      </Panel>
     </Shell>
   )
 }
@@ -147,10 +162,8 @@ export function EmailNotVerifiedScreen() {
 export function NotConfiguredScreen() {
   return (
     <Shell>
-      <Mark />
-      <div className="border-warn/40 bg-warn-soft rounded-card border p-6">
-        <AlertTriangle className="text-warn size-6" aria-hidden />
-        <h1 className="text-ink mt-3 text-lg font-semibold">Supabase is not configured</h1>
+      <Panel>
+        <h1 className="text-ink text-2xl leading-tight">Supabase is not configured</h1>
         <p className="text-ink-soft mt-2 text-sm">
           Copy <code className="font-mono text-xs">.env.example</code> to{' '}
           <code className="font-mono text-xs">.env.local</code> and set{' '}
@@ -158,7 +171,7 @@ export function NotConfiguredScreen() {
           <code className="font-mono text-xs">VITE_SUPABASE_ANON_KEY</code>, then restart the dev
           server. See the Setup section of the README.
         </p>
-      </div>
+      </Panel>
     </Shell>
   )
 }
@@ -167,22 +180,20 @@ export function AccessErrorScreen({ error }: { error: unknown }) {
   const { signOut, refetchAccess } = useSession()
   return (
     <Shell>
-      <Mark />
-      <div className="border-expense/40 bg-expense-soft rounded-card border p-6">
-        <AlertTriangle className="text-expense size-6" aria-hidden />
-        <h1 className="text-ink mt-3 text-lg font-semibold">Could not check your access</h1>
+      <Panel>
+        <h1 className="text-ink text-2xl leading-tight">Could not check your access</h1>
         <p className="text-ink-soft mt-2 text-sm">{messageFor(error)}</p>
         <div className="mt-5 flex gap-2">
-          <Button variant="secondary" onClick={refetchAccess}>
+          <Button variant="primary" onClick={refetchAccess}>
             Try again
           </Button>
           <Button variant="ghost" onClick={() => void signOut()}>
             Sign out
           </Button>
         </div>
-      </div>
+      </Panel>
     </Shell>
   )
 }
 
-export { Shell as AuthShell, Mark as AuthMark }
+export { Shell as AuthShell, Panel as AuthPanel }

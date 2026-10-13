@@ -5,24 +5,19 @@ import { Money, TYPE_META, TypedAmount } from '@/components/money'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ConfirmDialog, Dialog, DialogContent } from '@/components/ui/dialog'
-import { Badge, EmptyState, ErrorState, ListSkeleton } from '@/components/ui/feedback'
-import {
-  Input,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/field'
+import { EmptyState, ErrorState, ListSkeleton } from '@/components/ui/feedback'
+import { Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/field'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu'
+import { ChipGroup, PageHeader, StatTiles } from '@/components/ui/page'
+import { TxIcon } from './TxIcon'
 import { useMonth } from '@/app/month'
 import { useAccounts } from '@/features/accounts/api'
 import { useSession, useWorkspace } from '@/features/auth/session'
 import { useCategories } from '@/features/categories/api'
-import { formatDate, formatTimestamp, monthRange } from '@/lib/dates'
+import { addDays, formatDate, formatTimestamp, monthRange, todayInJakarta } from '@/lib/dates'
 import { messageFor } from '@/lib/errors'
-import type { Transaction, TransactionType } from '@/types/database'
+import { cn } from '@/lib/utils'
+import type { Category, Transaction, TransactionType } from '@/types/database'
 import {
   PAGE_SIZE,
   SORTS,
@@ -38,6 +33,7 @@ import { exportTransactions } from './export'
 import { TransactionForm } from './TransactionForm'
 
 const ANY = '__any__'
+type TypeFilter = 'all' | TransactionType
 
 export function TransactionsPage() {
   const { active, canWrite } = useWorkspace()
@@ -75,8 +71,8 @@ export function TransactionsPage() {
     () => new Map((accounts.data ?? []).map((a) => [a.id, a.name])),
     [accounts.data],
   )
-  const categoryName = useMemo(
-    () => new Map((categories.data ?? []).map((c) => [c.id, c.name])),
+  const categoryById = useMemo(
+    () => new Map((categories.data ?? []).map((c) => [c.id, c])),
     [categories.data],
   )
 
@@ -111,50 +107,55 @@ export function TransactionsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-ink text-xl font-semibold tracking-tight">Transactions</h1>
-          <p className="text-ink-soft text-sm">
-            {formatDate(range.from)} – {formatDate(range.to)}
-          </p>
+      <PageHeader
+        title="Transactions"
+        subtitle={`${formatDate(range.from)} to ${formatDate(range.to)}`}
+        actions={
+          <Button variant="secondary" size="sm" onClick={() => void onExport()} loading={exporting}>
+            <Download aria-hidden />
+            Export CSV
+          </Button>
+        }
+      />
+
+      {totals.error ? (
+        <ErrorState message={messageFor(totals.error)} onRetry={() => void totals.refetch()} />
+      ) : (
+        <StatTiles income={totals.data?.income} expense={totals.data?.expense} loading={totals.isLoading} />
+      )}
+
+      <div className="space-y-3">
+        <div className="relative">
+          <Search
+            className="text-ink-faint pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2"
+            aria-hidden
+          />
+          <Input
+            type="search"
+            aria-label="Search"
+            value={filters.search}
+            onChange={(e) => update({ search: e.target.value })}
+            placeholder="Search payee or note…"
+            className="h-12 rounded-full pl-10"
+            autoComplete="off"
+          />
         </div>
-        <Button variant="secondary" size="sm" onClick={() => void onExport()} loading={exporting}>
-          <Download aria-hidden />
-          Export CSV
-        </Button>
-      </div>
 
-      <SummaryStrip totals={totals.data} loading={totals.isLoading} error={totals.error} />
-
-      <Card className="p-3 sm:p-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="sm:col-span-2 lg:col-span-1">
-            <Label htmlFor="tx-search">Search</Label>
-            <div className="relative mt-1.5">
-              <Search className="text-ink-faint pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden />
-              <Input
-                id="tx-search"
-                value={filters.search}
-                onChange={(e) => update({ search: e.target.value })}
-                placeholder="Payee or note"
-                className="pl-9"
-                autoComplete="off"
-              />
-            </div>
-          </div>
-
-          <FilterSelect
+        <div className="flex flex-wrap items-center gap-2">
+          <ChipGroup<TypeFilter>
             label="Type"
-            value={filters.type ?? ANY}
-            onChange={(v) => update({ type: v === ANY ? null : (v as TransactionType) })}
+            value={filters.type ?? 'all'}
+            onChange={(v) => update({ type: v === 'all' ? null : v })}
             options={[
-              { value: ANY, label: 'All types' },
-              { value: 'income', label: 'Income' },
+              { value: 'all', label: 'All' },
               { value: 'expense', label: 'Expense' },
+              { value: 'income', label: 'Income' },
               { value: 'transfer', label: 'Transfer' },
             ]}
           />
+        </div>
 
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <FilterSelect
             label="Account"
             value={filters.accountId ?? ANY}
@@ -164,33 +165,25 @@ export function TransactionsPage() {
               ...(accounts.data ?? []).map((a) => ({ value: a.id, label: a.name })),
             ]}
           />
-
           <FilterSelect
             label="Sort"
             value={filters.sort}
             onChange={(v) => update({ sort: v as SortKey })}
             options={SORTS.map((s) => ({ value: s.value, label: s.label }))}
           />
-        </div>
-
-        {activeFilterCount > 0 ? (
-          <div className="mt-3 flex items-center gap-2">
-            <Badge tone="accent">
-              {activeFilterCount} filter{activeFilterCount === 1 ? '' : 's'}
-            </Badge>
+          {activeFilterCount > 0 ? (
             <Button
               variant="ghost"
               size="sm"
-              onClick={() =>
-                update({ type: null, accountId: null, categoryId: null, search: '' })
-              }
+              className="col-span-2 justify-self-start sm:h-11"
+              onClick={() => update({ type: null, accountId: null, categoryId: null, search: '' })}
             >
               <X aria-hidden />
-              Clear
+              Clear {activeFilterCount} filter{activeFilterCount === 1 ? '' : 's'}
             </Button>
-          </div>
-        ) : null}
-      </Card>
+          ) : null}
+        </div>
+      </div>
 
       {list.isLoading ? <ListSkeleton rows={6} /> : null}
 
@@ -211,24 +204,34 @@ export function TransactionsPage() {
       ) : null}
 
       {rows.length > 0 ? (
-        <Card className="divide-line divide-y overflow-hidden">
-          <ul>
-            {rows.map((tx) => (
-              <li key={tx.id}>
-                <TransactionRow
-                  tx={tx}
-                  accountName={accountName}
-                  categoryName={categoryName}
-                  canWrite={canWrite}
-                  onView={() => setViewing(tx)}
-                  onEdit={() => setEditing(tx)}
-                  onDelete={() => setDeleting(tx)}
-                  onHistory={() => setAuditing(tx)}
-                />
-              </li>
-            ))}
-          </ul>
-        </Card>
+        <div className="space-y-4">
+          {groupRows(rows, filters.sort).map((group) => (
+            <section key={group.key} aria-label={group.label ?? undefined}>
+              {group.label ? (
+                <h2 className="text-ink-soft mb-2 px-1 text-xs font-bold">{group.label}</h2>
+              ) : null}
+              <Card className="overflow-hidden p-1.5">
+                <ul className="divide-line divide-y">
+                  {group.rows.map((tx) => (
+                    <li key={tx.id}>
+                      <TransactionRow
+                        tx={tx}
+                        accountName={accountName}
+                        categories={categoryById}
+                        showDate={!group.label}
+                        canWrite={canWrite}
+                        onView={() => setViewing(tx)}
+                        onEdit={() => setEditing(tx)}
+                        onDelete={() => setDeleting(tx)}
+                        onHistory={() => setAuditing(tx)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            </section>
+          ))}
+        </div>
       ) : null}
 
       {total > PAGE_SIZE ? (
@@ -303,7 +306,7 @@ export function TransactionsPage() {
       <DetailsDialog
         tx={viewing}
         accountName={accountName}
-        categoryName={categoryName}
+        categories={categoryById}
         canWrite={canWrite}
         onClose={() => setViewing(null)}
         onEdit={(tx) => {
@@ -341,12 +344,10 @@ function FilterSelect({
   options: { value: string; label: string }[]
 }) {
   return (
-    <div>
-      <Label>{label}</Label>
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger className="mt-1.5" aria-label={label}>
-          <SelectValue />
-        </SelectTrigger>
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger className="h-10 rounded-full font-semibold sm:w-48" aria-label={label}>
+        <SelectValue />
+      </SelectTrigger>
         <SelectContent>
           {options.map((o) => (
             <SelectItem key={o.value} value={o.value}>
@@ -354,49 +355,38 @@ function FilterSelect({
             </SelectItem>
           ))}
         </SelectContent>
-      </Select>
-    </div>
+    </Select>
   )
 }
 
-function SummaryStrip({
-  totals,
-  loading,
-  error,
-}: {
-  totals: { income: number; expense: number; net: number; count: number } | undefined
-  loading: boolean
-  error: unknown
-}) {
-  if (error) return <ErrorState message={messageFor(error)} />
-  return (
-    <Card className="grid grid-cols-3 divide-x divide-line">
-      {(
-        [
-          ['Income', totals?.income, 'text-income'],
-          ['Expense', totals?.expense, 'text-expense'],
-          ['Net', totals?.net, totals && totals.net < 0 ? 'text-expense' : 'text-ink'],
-        ] as const
-      ).map(([label, value, tone]) => (
-        <div key={label} className="p-3 sm:p-4">
-          <p className="text-ink-soft text-xs font-medium">{label}</p>
-          <p className={`mt-1 text-base font-semibold sm:text-lg ${tone}`}>
-            {loading || value === undefined ? (
-              <span className="text-ink-faint">—</span>
-            ) : (
-              <Money value={value} />
-            )}
-          </p>
-        </div>
-      ))}
-    </Card>
-  )
+/**
+ * Sorted by date, the list reads like a statement: grouped under Today,
+ * Yesterday, then the date. Sorted by amount, dates would interleave, so the
+ * list stays flat and each row shows its own date.
+ */
+function groupRows(rows: Transaction[], sort: SortKey) {
+  if (sort !== 'date_desc' && sort !== 'date_asc') return [{ key: 'all', label: null, rows }]
+  const today = todayInJakarta()
+  const yesterday = addDays(today, -1)
+  const groups: { key: string; label: string | null; rows: Transaction[] }[] = []
+  for (const tx of rows) {
+    const last = groups.at(-1)
+    if (last?.key === tx.occurred_on) {
+      last.rows.push(tx)
+    } else {
+      const label =
+        tx.occurred_on === today ? 'Today' : tx.occurred_on === yesterday ? 'Yesterday' : formatDate(tx.occurred_on)
+      groups.push({ key: tx.occurred_on, label, rows: [tx] })
+    }
+  }
+  return groups
 }
 
 export function TransactionRow({
   tx,
   accountName,
-  categoryName,
+  categories,
+  showDate = true,
   canWrite,
   onView,
   onEdit,
@@ -405,7 +395,9 @@ export function TransactionRow({
 }: {
   tx: Transaction
   accountName: Map<string, string>
-  categoryName: Map<string, string>
+  categories: Map<string, Category>
+  /** False inside a day group, whose heading already says the date. */
+  showDate?: boolean
   canWrite: boolean
   onView: () => void
   onEdit: () => void
@@ -413,30 +405,30 @@ export function TransactionRow({
   onHistory: () => void
 }) {
   const meta = TYPE_META[tx.type]
+  const category = tx.category_id ? categories.get(tx.category_id) : undefined
   const where =
     tx.type === 'transfer'
-      ? `${accountName.get(tx.account_id) ?? '?'} → ${accountName.get(tx.transfer_account_id ?? '') ?? '?'}`
-      : `${categoryName.get(tx.category_id ?? '') ?? 'Uncategorised'} · ${accountName.get(tx.account_id) ?? '?'}`
+      ? `${accountName.get(tx.account_id) ?? '?'} to ${accountName.get(tx.transfer_account_id ?? '') ?? '?'}`
+      : `${category?.name ?? 'Uncategorised'}, ${accountName.get(tx.account_id) ?? '?'}`
 
   const name = tx.payee || meta.label
 
   return (
-    <div className="flex items-center gap-1 py-1.5 pr-3 pl-1.5 sm:pr-4 sm:pl-2.5">
+    <div className="flex items-center gap-1 pr-1">
       <button
         type="button"
         onClick={onView}
-        className="hover:bg-surface-sunken flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1.5 text-left transition-colors"
+        className="pressable hover:bg-surface-sunken flex min-w-0 flex-1 items-center gap-3 rounded-tile p-2 text-left transition-colors"
       >
-        <span className={`bg-surface-sunken grid size-9 shrink-0 place-items-center rounded-lg ${meta.text}`}>
-          <meta.icon className="size-4" aria-hidden />
-        </span>
+        <TxIcon tx={tx} category={category} />
 
         <span className="min-w-0 flex-1">
-          <span className={`block truncate text-sm font-medium ${tx.payee ? 'text-ink' : 'text-ink-faint'}`}>
-            {tx.payee || `No payee · ${meta.label}`}
+          <span className={cn('block truncate text-sm font-bold', tx.payee ? 'text-ink' : 'text-ink-faint')}>
+            {tx.payee || `No payee, ${meta.label.toLowerCase()}`}
           </span>
           <span className="text-ink-soft block truncate text-xs">
-            {formatDate(tx.occurred_on)} · {where}
+            {showDate ? `${formatDate(tx.occurred_on)}, ` : ''}
+            {where}
           </span>
           {tx.note ? (
             <span className="text-ink-faint mt-0.5 block truncate text-xs italic" title={tx.note}>
@@ -445,7 +437,7 @@ export function TransactionRow({
           ) : null}
         </span>
 
-        <TypedAmount type={tx.type} amount={tx.amount} className="shrink-0 text-sm" />
+        <TypedAmount type={tx.type} amount={tx.amount} className="shrink-0 text-sm font-extrabold" />
       </button>
 
       <div className="hidden shrink-0 gap-0.5 sm:flex">
@@ -496,7 +488,7 @@ export function TransactionRow({
 function DetailsDialog({
   tx,
   accountName,
-  categoryName,
+  categories,
   canWrite,
   onClose,
   onEdit,
@@ -505,7 +497,7 @@ function DetailsDialog({
 }: {
   tx: Transaction | null
   accountName: Map<string, string>
-  categoryName: Map<string, string>
+  categories: Map<string, Category>
   canWrite: boolean
   onClose: () => void
   onEdit: (tx: Transaction) => void
@@ -515,17 +507,16 @@ function DetailsDialog({
   const account = (id: string | null) => accountName.get(id ?? '') ?? '?'
   const fields: [string, ReactNode][] = tx
     ? [
-        ['Amount', <TypedAmount type={tx.type} amount={tx.amount} />],
         ['Type', TYPE_META[tx.type].label],
         ['Date', formatDate(tx.occurred_on)],
-        ['Payee', tx.payee || '—'],
+        ['Payee', tx.payee || 'None'],
         tx.type === 'transfer'
           ? ['From', account(tx.account_id)]
-          : ['Category', categoryName.get(tx.category_id ?? '') ?? 'Uncategorised'],
+          : ['Category', categories.get(tx.category_id ?? '')?.name ?? 'Uncategorised'],
         tx.type === 'transfer'
           ? ['To', account(tx.transfer_account_id)]
           : ['Account', account(tx.account_id)],
-        ['Note', tx.note || '—'],
+        ['Note', tx.note || 'None'],
       ]
     : []
 
@@ -533,10 +524,14 @@ function DetailsDialog({
     <Dialog open={tx !== null} onOpenChange={(open) => !open && onClose()}>
       {tx ? (
         <DialogContent title={tx.payee || TYPE_META[tx.type].label}>
+          <div className="bg-surface-sunken mb-4 flex items-center gap-3 rounded-tile p-3">
+            <TxIcon tx={tx} category={tx.category_id ? categories.get(tx.category_id) : undefined} />
+            <TypedAmount type={tx.type} amount={tx.amount} className="text-2xl font-extrabold tracking-tight" />
+          </div>
           <dl className="divide-line divide-y text-sm">
             {fields.map(([label, value]) => (
               <div key={label} className="flex gap-4 py-2.5 first:pt-0">
-                <dt className="text-ink-soft w-20 shrink-0">{label}</dt>
+                <dt className="text-ink-soft w-20 shrink-0 font-semibold">{label}</dt>
                 <dd className="text-ink min-w-0 flex-1 break-words whitespace-pre-wrap">{value}</dd>
               </div>
             ))}

@@ -1,6 +1,6 @@
 import { QueryObserver, focusManager } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { clearSensitiveCache, createQueryClient, qk } from '@/app/query'
+import { clearSensitiveCache, createQueryClient, keepInWorkspace, qk } from '@/app/query'
 
 const USER_A = 'aaaaaaaa-0000-0000-0000-000000000001'
 const USER_B = 'bbbbbbbb-0000-0000-0000-000000000002'
@@ -60,5 +60,15 @@ describe('returning to Arus', () => {
     await vi.waitFor(() => expect(fetches).toBe(2))
     stop()
     client.unmount()
+  })
+})
+
+describe('keepInWorkspace', () => {
+  it('keeps the last result while the same workspace loads a new month, never across workspaces', () => {
+    const keep = keepInWorkspace(WS_A)
+    const totals = { income: 1, expense: 2 }
+    expect(keep(totals, { queryKey: qk.totals(WS_A, { month: '2026-09' }) })).toBe(totals)
+    expect(keep(totals, { queryKey: qk.totals(WS_B, { month: '2026-10' }) })).toBeUndefined()
+    expect(keep(totals, undefined)).toBeUndefined()
   })
 })

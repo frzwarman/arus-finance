@@ -2,17 +2,22 @@
 
 A private finance-management app for a household or a small group of invited
 people. Track cash, bank and e-wallet accounts, record income, expenses and
-transfers, set monthly budgets, and read it all back on a dashboard and in
+transfers, set monthly budgets, and read it all back on Home and in
 reports. Amounts are whole Indonesian rupiah; reporting dates are resolved in
 Asia/Jakarta.
 
 Arus is **not** a bank, a payment processor, an investment adviser or an
 accounting system. It records what you tell it and adds it up correctly.
 
-The interface is a translucent "glass" layer over an ambient background, with
-light, dark and system themes, a first-run onboarding screen, profile pictures,
-short Motion transitions that stop when the operating system asks for reduced
-motion, and a layout that works from a 360px phone upwards.
+The interface is phone-first and built like a super-app: a jade Home with a
+wallet card, colourful shortcut tiles and swipeable insights, a bottom tab bar
+around a big Add button, and one-tap pickers for categories and accounts. The
+Arus wave mark flows across the header every few seconds, and logging streaks
+get a small celebration. Light, dark and system themes (it follows the phone
+until you choose), Plus Jakarta Sans, short Motion transitions that stop when
+the operating system asks for reduced motion, and a layout that works from a
+360px phone upwards. Every asset is SVG drawn in the repo; nothing is loaded
+from a third party except the font.
 
 ---
 

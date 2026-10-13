@@ -1,25 +1,30 @@
-import { ArchiveRestore, Archive, Pencil, Tags } from 'lucide-react'
+import { Archive, ArchiveRestore, Pencil, Plus, Sparkles, Tags, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { TYPE_META } from '@/components/money'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/card'
 import { ConfirmDialog, Dialog, DialogContent } from '@/components/ui/dialog'
 import { Badge, EmptyState, ErrorState, ListSkeleton } from '@/components/ui/feedback'
-import {
-  Field,
-  Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/field'
+import { Field, Input } from '@/components/ui/field'
+import { ChipGroup, PageHeader } from '@/components/ui/page'
+import { IconTile } from '@/components/ui/tile'
 import { useSession, useWorkspace } from '@/features/auth/session'
 import { useCategories, useCreateCategory, useUpdateCategory } from '@/features/categories/api'
+import { categoryVisual } from '@/features/categories/visual'
 import { messageFor } from '@/lib/errors'
 import type { Category, CategoryKind } from '@/types/database'
 
+// Stored as-is in categories.color, so they stay hex; IconTile tints them.
 const SWATCHES = ['#0d9488', '#0ea5e9', '#6366f1', '#8b5cf6', '#ec4899', '#ef4444', '#f59e0b', '#22c55e', '#64748b']
+
+const KINDS: { value: CategoryKind; label: string; icon: LucideIcon }[] = [
+  { value: 'expense', label: 'Expenses', icon: TYPE_META.expense.icon },
+  { value: 'income', label: 'Income', icon: TYPE_META.income.icon },
+]
+
+const SWATCH =
+  'pressable rounded-tile ring-offset-2 ring-offset-surface-raised aria-pressed:ring-2 aria-pressed:ring-ink'
 
 export function CategoriesPage() {
   const { active, canWrite } = useWorkspace()
@@ -38,42 +43,50 @@ export function CategoriesPage() {
 
   return (
     <div className="max-w-3xl space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-ink text-xl font-semibold tracking-tight">Categories</h1>
-          <p className="text-ink-soft text-sm">
-            Categories are archived, never deleted, so past transactions keep their meaning.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="secondary" onClick={() => setShowArchived((v) => !v)}>
-            {showArchived ? 'Hide archived' : 'Show archived'}
-          </Button>
-          {canWrite ? (
-            <Button variant="primary" onClick={() => setEditing('new')}>
-              New category
+      <PageHeader
+        title="Categories"
+        subtitle="Categories are archived, never deleted, so past transactions keep their meaning."
+        actions={
+          <>
+            <Button variant="secondary" size="sm" onClick={() => setShowArchived((v) => !v)}>
+              {showArchived ? 'Hide archived' : 'Show archived'}
             </Button>
-          ) : null}
-        </div>
-      </div>
+            {canWrite ? (
+              <Button variant="primary" size="sm" onClick={() => setEditing('new')}>
+                <Plus aria-hidden />
+                New category
+              </Button>
+            ) : null}
+          </>
+        }
+      />
 
-      {categories.isPending ? <ListSkeleton /> : null}
+      {categories.isPending ? (
+        <Card>
+          <CardBody className="pt-2">
+            <ListSkeleton rows={5} />
+          </CardBody>
+        </Card>
+      ) : null}
       {categories.error ? (
         <ErrorState message={messageFor(categories.error)} onRetry={() => void categories.refetch()} />
       ) : null}
       {categories.data?.length === 0 ? (
-        <EmptyState
-          icon={Tags}
-          title="No categories"
-          body="Create one to start classifying income and expenses."
-          action={
-            canWrite ? (
-              <Button variant="primary" onClick={() => setEditing('new')}>
-                New category
-              </Button>
-            ) : undefined
-          }
-        />
+        <Card>
+          <EmptyState
+            icon={Tags}
+            title="No categories"
+            body="Create one to start classifying income and expenses."
+            action={
+              canWrite ? (
+                <Button variant="primary" onClick={() => setEditing('new')}>
+                  <Plus aria-hidden />
+                  New category
+                </Button>
+              ) : undefined
+            }
+          />
+        </Card>
       ) : null}
 
       {([
@@ -82,49 +95,46 @@ export function CategoriesPage() {
       ] as const).map(([title, rows]) =>
         rows.length > 0 ? (
           <Card key={title}>
-            <CardHeader>
+            <CardHeader className="justify-start pb-1">
               <CardTitle>{title}</CardTitle>
               <Badge>{rows.length}</Badge>
             </CardHeader>
             <CardBody>
               <ul className="divide-line divide-y">
-                {rows.map((category) => (
-                  <li key={category.id} className="flex items-center gap-3 py-2.5">
-                    <span
-                      className="size-3 shrink-0 rounded-full"
-                      style={{ background: category.color ?? '#64748b' }}
-                      aria-hidden
-                    />
-                    <span className="text-ink min-w-0 flex-1 truncate text-sm">{category.name}</span>
-                    {category.archived_at ? <Badge>Archived</Badge> : null}
-                    {canWrite ? (
-                      <span className="flex shrink-0 gap-1">
-                        <Button
-                          variant="ghost"
-                          size="iconSm"
-                          aria-label={`Edit ${category.name}`}
-                          onClick={() => setEditing(category)}
-                        >
-                          <Pencil className="size-4" aria-hidden />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="iconSm"
-                          aria-label={
-                            category.archived_at ? `Restore ${category.name}` : `Archive ${category.name}`
-                          }
-                          onClick={() => setArchiving(category)}
-                        >
-                          {category.archived_at ? (
-                            <ArchiveRestore className="size-4" aria-hidden />
-                          ) : (
-                            <Archive className="size-4" aria-hidden />
-                          )}
-                        </Button>
-                      </span>
-                    ) : null}
-                  </li>
-                ))}
+                {rows.map((category) => {
+                  const visual = categoryVisual(category)
+                  return (
+                    <li key={category.id} className="flex items-center gap-3 py-2.5">
+                      <IconTile icon={visual.icon} tone={visual.tone} color={visual.color} />
+                      <div className="flex min-w-0 flex-1 items-center gap-2">
+                        <span className="text-ink truncate text-sm font-bold">{category.name}</span>
+                        {category.archived_at ? <Badge className="shrink-0">Archived</Badge> : null}
+                      </div>
+                      {canWrite ? (
+                        <span className="flex shrink-0 gap-1">
+                          <Button
+                            variant="ghost"
+                            size="iconSm"
+                            aria-label={`Edit ${category.name}`}
+                            onClick={() => setEditing(category)}
+                          >
+                            <Pencil aria-hidden />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="iconSm"
+                            aria-label={
+                              category.archived_at ? `Restore ${category.name}` : `Archive ${category.name}`
+                            }
+                            onClick={() => setArchiving(category)}
+                          >
+                            {category.archived_at ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
+                          </Button>
+                        </span>
+                      ) : null}
+                    </li>
+                  )
+                })}
               </ul>
             </CardBody>
           </Card>
@@ -157,6 +167,7 @@ export function CategoriesPage() {
             : `${archiving?.name ?? ''} will no longer appear when recording transactions. Existing transactions and budgets keep it.`
         }
         confirmLabel={archiving?.archived_at ? 'Restore' : 'Archive'}
+        destructive={!archiving?.archived_at}
         loading={update.isPending}
         onConfirm={() => {
           if (!archiving) return
@@ -196,13 +207,20 @@ function CategoryForm({
 
   const [name, setName] = useState(category?.name ?? '')
   const [kind, setKind] = useState<CategoryKind>(category?.kind ?? 'expense')
-  const [color, setColor] = useState(category?.color ?? SWATCHES[0] ?? '#0d9488')
+  // null = no colour of its own: the category takes its automatic tone.
+  const [color, setColor] = useState<string | null>(category?.color ?? null)
   const [error, setError] = useState<string | null>(null)
   const pending = create.isPending || update.isPending
 
+  // The swatches preview the real tile as it is typed. A colour saved earlier
+  // that is not on the palette stays pickable, so editing never loses it.
+  const auto = categoryVisual({ name: name.trim(), kind, icon: category?.icon ?? null, color: null })
+  const swatches =
+    category?.color && !SWATCHES.includes(category.color) ? [category.color, ...SWATCHES] : SWATCHES
+
   return (
     <form
-      className="space-y-4"
+      className="space-y-5"
       onSubmit={(event) => {
         event.preventDefault()
         const trimmed = name.trim()
@@ -242,47 +260,47 @@ function CategoryForm({
         )}
       </Field>
 
-      <Field
-        label="Used for"
-        hint={category ? 'This cannot change: transactions are tied to it.' : undefined}
-      >
-        {(props) => (
-          <Select
-            value={kind}
-            onValueChange={(v) => setKind(v as CategoryKind)}
-            disabled={Boolean(category)}
-          >
-            <SelectTrigger {...props}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="expense">Expenses</SelectItem>
-              <SelectItem value="income">Income</SelectItem>
-            </SelectContent>
-          </Select>
-        )}
-      </Field>
+      {/* A disabled fieldset disables every chip in it: the kind is fixed once created. */}
+      <fieldset disabled={Boolean(category)} className="group">
+        <legend className="text-ink text-sm font-semibold">Used for</legend>
+        <ChipGroup
+          label="Used for"
+          value={kind}
+          options={KINDS}
+          onChange={setKind}
+          className="mt-2 group-disabled:opacity-60"
+        />
+        {category ? (
+          <p className="text-ink-faint mt-1.5 text-xs">This cannot change: transactions are tied to it.</p>
+        ) : null}
+      </fieldset>
 
       <fieldset>
-        <legend className="text-ink text-sm font-medium">Colour</legend>
-        <div className="mt-1.5 flex flex-wrap gap-2">
-          {SWATCHES.map((swatch) => (
+        <legend className="text-ink text-sm font-semibold">Colour</legend>
+        <div className="mt-2 grid w-fit grid-cols-5 gap-2.5">
+          <button
+            type="button"
+            aria-label="No colour"
+            aria-pressed={color === null}
+            onClick={() => setColor(null)}
+            className={SWATCH}
+          >
+            <IconTile icon={Sparkles} tone={auto.tone} />
+          </button>
+          {swatches.map((swatch) => (
             <button
               key={swatch}
               type="button"
               aria-label={`Colour ${swatch}`}
               aria-pressed={color === swatch}
               onClick={() => setColor(swatch)}
-              className={`size-8 rounded-full border-2 ${
-                color === swatch ? 'border-ink' : 'border-transparent'
-              }`}
-              style={{ background: swatch }}
-            />
+              className={SWATCH}
+            >
+              <IconTile icon={auto.icon} color={swatch} />
+            </button>
           ))}
         </div>
-        <p className="text-ink-faint mt-1.5 text-xs">
-          Colour is decoration; every figure is also labelled in words.
-        </p>
+        <p className="text-ink-faint mt-2 text-xs">The sparkle lets Arus pick a tone for you.</p>
       </fieldset>
 
       <div className="flex justify-end gap-2">

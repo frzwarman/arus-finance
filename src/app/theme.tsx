@@ -18,8 +18,8 @@ function read(): Theme {
   } catch {
     /* private mode */
   }
-  // Dark is the default; 'system' is a choice someone makes, not the fallback.
-  return 'dark'
+  // With no choice made, follow the phone.
+  return 'system'
 }
 
 /**
@@ -37,7 +37,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       // Installed on a phone, this is the status bar and task-switcher colour.
       document
         .querySelector('meta[name="theme-color"]')
-        ?.setAttribute('content', dark ? '#0f1f1d' : '#f4faf8')
+        ?.setAttribute('content', dark ? '#08100d' : '#f2f7f4')
     }
     apply()
     if (theme !== 'system') return

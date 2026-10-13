@@ -1,45 +1,46 @@
-import { Link } from '@tanstack/react-router'
-import { ArrowRight, ListOrdered, Target } from 'lucide-react'
-import { useMemo } from 'react'
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
+import { animate, useReducedMotion } from 'motion/react'
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, Eye, EyeOff } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useAddTransaction } from '@/app/add'
+import { MonthSelector, WorkspaceMenu } from '@/app/AppShell'
 import { useMonth } from '@/app/month'
-import { Money, TYPE_META, TypedAmount } from '@/components/money'
-import { Button } from '@/components/ui/button'
-import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/card'
-import {
-  Badge,
-  EmptyState,
-  ErrorState,
-  ListSkeleton,
-  ProgressBar,
-  Skeleton,
-} from '@/components/ui/feedback'
+import { WaveMark } from '@/components/wave-mark'
+import { Waves } from '@/components/waves'
+import { ErrorState, Skeleton } from '@/components/ui/feedback'
+import { IconTile } from '@/components/ui/tile'
 import { useAccounts } from '@/features/accounts/api'
-import { useWorkspace } from '@/features/auth/session'
+import { useSession, useWorkspace } from '@/features/auth/session'
 import { useBudgets } from '@/features/budgets/api'
 import { useCategories } from '@/features/categories/api'
-import { useMonthlySeries, useSpendingByCategory } from '@/features/reports/api'
-import { useTransactionTotals, useTransactions, type TxFilters } from '@/features/transactions/api'
-import { formatDate, formatMonth, monthRange } from '@/lib/dates'
+import { useSpendingByCategory } from '@/features/reports/api'
+import { useProfile } from '@/features/settings/api'
+import {
+  useLoggingDays,
+  useTransactionTotals,
+  useTransactions,
+  type TxFilters,
+} from '@/features/transactions/api'
+import { loggingStreak } from '@/features/transactions/streak'
+import { formatMonth, monthRange, startOfMonth, todayInJakarta } from '@/lib/dates'
 import { messageFor } from '@/lib/errors'
-import { formatCompact, formatIDR, percentOf } from '@/lib/money'
+import { formatIDR } from '@/lib/money'
+import { cn } from '@/lib/utils'
+import type { TransactionType } from '@/types/database'
+import {
+  AccountsCard,
+  BudgetsPreview,
+  Insights,
+  RecentActivity,
+  ServiceGrid,
+  WhereItWent,
+} from './HomeSections'
 import { Onboarding } from './Onboarding'
 
-const FALLBACK_COLORS = ['#0d9488', '#0ea5e9', '#f59e0b', '#ef4444', '#8b5cf6', '#22c55e', '#64748b']
+const HIDE_KEY = 'arus.hideAmounts'
 
 export function DashboardPage() {
   const { active, canWrite } = useWorkspace()
+  const { userId, email } = useSession()
   const { month } = useMonth()
   const workspaceId = active?.id ?? ''
   const range = monthRange(month)
@@ -61,13 +62,21 @@ export function DashboardPage() {
   const totals = useTransactionTotals(workspaceId, filters)
   const recent = useTransactions(workspaceId, filters, 0)
   const spending = useSpendingByCategory(workspaceId, range.from, range.to)
-  const series = useMonthlySeries(workspaceId, 6, range.from)
   const budgets = useBudgets(workspaceId, month)
   const categories = useCategories(workspaceId, { includeArchived: true })
+  const profile = useProfile(userId ?? '')
+  const days = useLoggingDays(workspaceId)
+  const streak = days.data ? loggingStreak(days.data, todayInJakarta()) : undefined
+  const pastMonth = month < startOfMonth(todayInJakarta())
 
   const netWorth = (accounts.data ?? []).reduce((sum, a) => sum + a.balance, 0)
   const accountName = new Map((accounts.data ?? []).map((a) => [a.id, a.name]))
-  const categoryName = new Map((categories.data ?? []).map((c) => [c.id, c.name]))
+  const categoryById = new Map((categories.data ?? []).map((c) => [c.id, c]))
+
+  const income = totals.data?.income
+  const expense = totals.data?.expense
+  const firstName =
+    profile.data?.display_name?.trim().split(/\s+/)[0] ?? email?.split('@')[0] ?? 'there'
 
   const fatal = accounts.error ?? totals.error
   if (fatal) {
@@ -94,281 +103,248 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-ink text-xl font-semibold tracking-tight">{active?.name}</h1>
-        <p className="text-ink-soft text-sm">{formatMonth(month)}</p>
-      </div>
+    <div className="space-y-6">
+      <HomeBand firstName={firstName} workspaceName={active?.name ?? ''} />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Total balance" value={netWorth} loading={accounts.isPending} emphasis />
-        <Stat label="Income" value={totals.data?.income} loading={totals.isPending} tone="text-income" />
-        <Stat label="Expenses" value={totals.data?.expense} loading={totals.isPending} tone="text-expense" />
-        <Stat
-          label="Net"
-          value={totals.data?.net}
-          loading={totals.isPending}
-          tone={totals.data && totals.data.net < 0 ? 'text-expense' : 'text-income'}
+      <WalletCard
+        balance={accounts.isPending ? undefined : netWorth}
+        income={income}
+        expense={expense}
+      />
+
+      <ServiceGrid />
+
+      <Insights
+        spending={spending.data}
+        budgets={budgets.data}
+        income={income}
+        expense={expense}
+        categories={categoryById}
+        loading={spending.isPending || budgets.isPending || totals.isPending}
+        streak={streak}
+        closedMonth={pastMonth ? formatMonth(month) : null}
+      />
+
+      <div className="grid items-start gap-6 lg:grid-cols-[1.3fr_1fr]">
+        <RecentActivity
+          rows={recent.data?.rows}
+          loading={recent.isPending}
+          categories={categoryById}
+          accountName={accountName}
         />
+        <div className="space-y-6">
+          <WhereItWent spending={spending.data} loading={spending.isPending} categories={categoryById} />
+          <BudgetsPreview
+            budgets={budgets.data}
+            loading={budgets.isPending}
+            categories={categoryById}
+            canWrite={canWrite}
+          />
+          <AccountsCard accounts={accounts.data} />
+        </div>
       </div>
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Income and expenses</CardTitle>
-            <Badge>Last 6 months</Badge>
-          </CardHeader>
-          <CardBody>
-            {series.isPending ? (
-              <Skeleton className="h-56 w-full" />
-            ) : series.error ? (
-              <ErrorState message={messageFor(series.error)} onRetry={() => void series.refetch()} />
-            ) : (
-              <div className="h-56">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={series.data} margin={{ top: 4, right: 4, left: -12, bottom: 0 }}>
-                    <CartesianGrid vertical={false} strokeOpacity={0.15} />
-                    <XAxis
-                      dataKey="month"
-                      tickFormatter={(v: string) => formatMonth(v).slice(0, 3)}
-                      tickLine={false}
-                      axisLine={false}
-                      fontSize={12}
-                    />
-                    <YAxis
-                      tickFormatter={(v: number) => formatCompact(v)}
-                      tickLine={false}
-                      axisLine={false}
-                      fontSize={12}
-                      width={60}
-                    />
-                    <Tooltip
-                      formatter={(value: unknown, name: unknown) =>
-                        [formatIDR(Number(value)), name === 'income' ? 'Income' : 'Expense'] as [
-                          string,
-                          string,
-                        ]
-                      }
-                      labelFormatter={(label: unknown) => formatMonth(String(label))}
-                      contentStyle={{ fontSize: 12, borderRadius: 8 }}
-                    />
-                    <Bar dataKey="income" name="income" fill="#0d9488" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="expense" name="expense" fill="#ef4444" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-            <p className="text-ink-faint mt-2 text-xs">
-              Left bar of each pair is income, right bar is expenses. Hover for exact figures.
-            </p>
-          </CardBody>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Accounts</CardTitle>
-            <Button variant="link" size="sm" asChild>
-              <Link to="/accounts">
-                All <ArrowRight className="size-3.5" aria-hidden />
-              </Link>
-            </Button>
-          </CardHeader>
-          <CardBody className="space-y-2">
-            {accounts.isPending ? <ListSkeleton rows={4} lead={false} /> : null}
-            {accounts.data?.slice(0, 7).map((account) => (
-              <div key={account.id} className="flex items-center justify-between gap-3">
-                <span className="text-ink truncate text-sm">{account.name}</span>
-                <Money value={account.balance} className="text-ink text-sm font-medium" />
-              </div>
-            ))}
-          </CardBody>
-        </Card>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Recent transactions</CardTitle>
-            <Button variant="link" size="sm" asChild>
-              <Link to="/transactions">
-                All <ArrowRight className="size-3.5" aria-hidden />
-              </Link>
-            </Button>
-          </CardHeader>
-          <CardBody>
-            {recent.isPending ? <ListSkeleton rows={4} /> : null}
-            {recent.data?.rows.length === 0 ? (
-              <EmptyState
-                icon={ListOrdered}
-                title="Nothing recorded this month"
-                body="Use Add transaction to record income, an expense, or a transfer."
-              />
-            ) : null}
-            <ul className="divide-line divide-y">
-              {recent.data?.rows.slice(0, 6).map((tx) => {
-                const meta = TYPE_META[tx.type]
-                return (
-                  <li key={tx.id} className="flex items-center gap-3 py-2.5">
-                    <span
-                      className={`bg-surface-sunken grid size-8 shrink-0 place-items-center rounded-lg ${meta.text}`}
-                    >
-                      <meta.icon className="size-4" aria-hidden />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-ink truncate text-sm font-medium">{tx.payee || meta.label}</p>
-                      <p className="text-ink-soft truncate text-xs">
-                        {formatDate(tx.occurred_on)} ·{' '}
-                        {tx.type === 'transfer'
-                          ? `${accountName.get(tx.account_id) ?? '—'} → ${
-                              accountName.get(tx.transfer_account_id ?? '') ?? '—'
-                            }`
-                          : (categoryName.get(tx.category_id ?? '') ?? 'Uncategorised')}
-                      </p>
-                    </div>
-                    <TypedAmount type={tx.type} amount={tx.amount} className="text-sm" />
-                  </li>
-                )
-              })}
-            </ul>
-          </CardBody>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Where it went</CardTitle>
-          </CardHeader>
-          <CardBody>
-            {spending.isPending ? <Skeleton className="h-40 w-full" /> : null}
-            {spending.data?.length === 0 ? (
-              <p className="text-ink-soft py-8 text-center text-sm">No expenses yet this month.</p>
-            ) : null}
-            {spending.data && spending.data.length > 0 ? (
-              <>
-                <div className="h-40">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={spending.data}
-                        dataKey="total"
-                        nameKey="name"
-                        innerRadius="55%"
-                        outerRadius="85%"
-                        strokeWidth={0}
-                      >
-                        {spending.data.map((slice, i) => (
-                          <Cell key={slice.categoryId} fill={sliceColor(slice.color, i)} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        formatter={(value: unknown, name: unknown) =>
-                          [formatIDR(Number(value)), String(name)] as [string, string]
-                        }
-                        contentStyle={{ fontSize: 12, borderRadius: 8 }}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-                <ul className="mt-3 space-y-1.5">
-                  {spending.data.slice(0, 5).map((slice, i) => (
-                    <li key={slice.categoryId} className="flex items-center gap-2 text-sm">
-                      <span
-                        className="size-2.5 shrink-0 rounded-full"
-                        style={{ background: sliceColor(slice.color, i) }}
-                        aria-hidden
-                      />
-                      <span className="text-ink-soft flex-1 truncate">{slice.name}</span>
-                      <Money value={slice.total} className="text-ink text-xs font-medium" />
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : null}
-          </CardBody>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Budgets</CardTitle>
-          <Button variant="link" size="sm" asChild>
-            <Link to="/budgets">
-              All <ArrowRight className="size-3.5" aria-hidden />
-            </Link>
-          </Button>
-        </CardHeader>
-        <CardBody>
-          {budgets.isPending ? <ListSkeleton rows={2} lead={false} /> : null}
-          {budgets.data?.length === 0 ? (
-            <EmptyState
-              icon={Target}
-              title="No budgets for this month"
-              body="Set a monthly limit per expense category to track progress here."
-              action={
-                <Button variant="primary" size="sm" asChild>
-                  <Link to="/budgets">Set budgets</Link>
-                </Button>
-              }
-            />
-          ) : null}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {budgets.data?.slice(0, 6).map((budget) => {
-              const pct = percentOf(budget.spent, budget.amount)
-              const state = pct >= 100 ? 'Over budget' : pct >= 80 ? 'Approaching limit' : 'On track'
-              return (
-                <div key={budget.budgetId}>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-ink truncate text-sm font-medium">{budget.categoryName}</span>
-                    <span className="text-ink-soft tnum text-xs">{pct}%</span>
-                  </div>
-                  <div className="mt-1.5">
-                    <ProgressBar
-                      value={pct}
-                      tone={pct >= 100 ? 'expense' : pct >= 80 ? 'warn' : 'accent'}
-                      label={`${budget.categoryName}: ${pct}% of budget used`}
-                    />
-                  </div>
-                  <p className="text-ink-soft mt-1 text-xs">
-                    <Money value={budget.spent} /> of <Money value={budget.amount} /> · {state}
-                  </p>
-                </div>
-              )
-            })}
-          </div>
-        </CardBody>
-      </Card>
     </div>
   )
 }
 
-function sliceColor(color: string | null, index: number): string {
-  return color ?? FALLBACK_COLORS[index % FALLBACK_COLORS.length] ?? '#64748b'
+/**
+ * The jade header. On phones it bleeds to the screen edges and the wallet card
+ * rides up over its bottom edge, the way a super-app home opens.
+ */
+function HomeBand({ firstName, workspaceName }: { firstName: string; workspaceName: string }) {
+  return (
+    <section className="band relative -mx-4 -mt-4 overflow-hidden rounded-b-[2rem] px-5 pt-6 pb-24 sm:-mx-6 sm:px-7 lg:mx-0 lg:mt-0 lg:rounded-card lg:pb-24">
+      <Waves />
+      <div className="relative max-w-[70%]">
+        <p className="text-sm font-semibold text-white/85">Hi, {firstName}</p>
+        <h1 className="mt-0.5 text-[1.75rem] leading-tight text-white">
+          <WorkspaceMenu>
+            <button type="button" className="pressable -ml-1 inline-flex items-center gap-1 rounded-full px-1 text-left">
+              <span className="truncate">{workspaceName}</span>
+              <ChevronDown className="size-5 shrink-0 opacity-80" strokeWidth={2.6} aria-hidden />
+            </button>
+          </WorkspaceMenu>
+        </h1>
+        <div className="mt-2 -ml-2 lg:hidden">
+          <MonthSelector onBand />
+        </div>
+      </div>
+      <WaveMark onBand className="absolute top-8 right-4 w-28 sm:right-8 sm:w-36" />
+    </section>
+  )
 }
 
-function Stat({
+function useHiddenAmounts() {
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return localStorage.getItem(HIDE_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
+  const toggle = () =>
+    setHidden((h) => {
+      try {
+        localStorage.setItem(HIDE_KEY, h ? '0' : '1')
+      } catch {
+        /* private mode */
+      }
+      return !h
+    })
+  return [hidden, toggle] as const
+}
+
+/** Hidden amounts: dots on screen, words for a screen reader. */
+function Masked() {
+  return (
+    <>
+      <span aria-hidden>Rp ••••••</span>
+      <span className="sr-only">Hidden</span>
+    </>
+  )
+}
+
+function WalletCard({
+  balance,
+  income,
+  expense,
+}: {
+  balance: number | undefined
+  income: number | undefined
+  expense: number | undefined
+}) {
+  const [hidden, toggleHidden] = useHiddenAmounts()
+  const add = useAddTransaction()
+
+  return (
+    <section className="panel relative z-10 -mt-24 rounded-card border p-4 sm:p-5 lg:-mt-20 lg:mx-5">
+      <div className="lg:flex lg:items-center lg:justify-between lg:gap-6">
+        <div>
+          <div className="flex items-center gap-1.5">
+            <p className="text-ink-soft text-sm font-semibold">Total balance</p>
+            <button
+              type="button"
+              onClick={toggleHidden}
+              aria-label={hidden ? 'Show balance' : 'Hide balance'}
+              className="pressable text-ink-faint hover:text-ink grid size-8 place-items-center rounded-full"
+            >
+              {hidden ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+            </button>
+          </div>
+          <div className="text-ink tnum text-[2rem] leading-tight font-extrabold tracking-tight">
+            {balance === undefined ? (
+              <Skeleton className="mt-1 h-9 w-48" />
+            ) : hidden ? (
+              <Masked />
+            ) : (
+              <CountUp value={balance} />
+            )}
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 lg:flex">
+            <Flow label="In this month" value={income} hidden={hidden} type="income" />
+            <Flow label="Out this month" value={expense} hidden={hidden} type="expense" />
+          </div>
+        </div>
+
+        {add ? (
+          <div className="border-line mt-4 grid grid-cols-3 gap-2 border-t pt-4 lg:mt-0 lg:min-w-80 lg:border-t-0 lg:pt-0">
+            <QuickAction label="Expense" onClick={() => add('expense')} type="expense" />
+            <QuickAction label="Income" onClick={() => add('income')} type="income" />
+            <QuickAction label="Transfer" onClick={() => add('transfer')} type="transfer" />
+          </div>
+        ) : null}
+      </div>
+    </section>
+  )
+}
+
+const FLOW_META = {
+  income: { icon: ArrowDownLeft, tile: 'bg-income-soft text-income', sign: '+' },
+  expense: { icon: ArrowUpRight, tile: 'bg-expense-soft text-expense', sign: '−' },
+  transfer: { icon: ArrowLeftRight, tile: 'bg-transfer-soft text-transfer', sign: '' },
+} as const
+
+function Flow({
   label,
   value,
-  loading,
-  tone,
-  emphasis,
+  hidden,
+  type,
 }: {
   label: string
   value: number | undefined
-  loading: boolean
-  tone?: string
-  emphasis?: boolean
+  hidden: boolean
+  type: 'income' | 'expense'
+}) {
+  const meta = FLOW_META[type]
+  return (
+    <div className="bg-surface-sunken flex min-w-0 items-center gap-2 rounded-tile p-2 pr-2.5">
+      <span className={cn('grid size-7 shrink-0 place-items-center rounded-lg', meta.tile)} aria-hidden>
+        <meta.icon className="size-4" strokeWidth={2.6} />
+      </span>
+      <div className="min-w-0">
+        <p className="text-ink-soft text-xs font-semibold">{label}</p>
+        {/* Never truncated: a cut-off amount is a wrong amount. */}
+        <p className="text-ink tnum text-[0.8125rem] leading-tight font-extrabold">
+          {value === undefined ? '…' : hidden ? <Masked /> : `${meta.sign}${formatIDR(value)}`}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+const ACTION_TONE = { expense: 'coral', income: 'mint', transfer: 'sky' } as const
+
+function QuickAction({
+  label,
+  type,
+  onClick,
+}: {
+  label: string
+  type: TransactionType
+  onClick: () => void
 }) {
   return (
-    <Card className="p-4">
-      <p className="text-ink-soft text-xs font-medium">{label}</p>
-      {loading || value === undefined ? (
-        <Skeleton className="mt-2 h-7 w-28" />
-      ) : (
-        <p
-          className={`mt-1 font-semibold ${emphasis ? 'font-display text-2xl' : 'text-lg'} ${tone ?? 'text-ink'}`}
-        >
-          <Money value={value} />
-        </p>
-      )}
-    </Card>
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`Add ${label.toLowerCase()}`}
+      className="pressable flex flex-col items-center gap-1.5 rounded-tile py-1"
+    >
+      <IconTile icon={FLOW_META[type].icon} tone={ACTION_TONE[type]} />
+      <span className="text-ink text-xs font-bold">{label}</span>
+    </button>
   )
+}
+
+/**
+ * The balance counts up the first time it is shown in a session, then never
+ * again: on every return to Home it would just be a delay. Writes the text
+ * straight into the node so React does not re-render sixty times a second.
+ */
+let counted = false
+
+function CountUp({ value }: { value: number }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const reduce = useReducedMotion()
+
+  useEffect(() => {
+    const node = ref.current
+    if (!node) return
+    if (counted || reduce) {
+      node.textContent = formatIDR(value)
+      return
+    }
+    const controls = animate(Math.round(value * 0.6), value, {
+      duration: 0.9,
+      ease: [0.23, 1, 0.32, 1],
+      onUpdate: (v) => (node.textContent = formatIDR(Math.round(v))),
+      onComplete: () => (counted = true),
+    })
+    return () => {
+      controls.stop()
+      node.textContent = formatIDR(value)
+    }
+  }, [value, reduce])
+
+  return <span ref={ref}>{formatIDR(value)}</span>
 }

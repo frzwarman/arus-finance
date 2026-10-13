@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { qk } from '@/app/query'
+import { keepInWorkspace, qk } from '@/app/query'
+import { addDays, todayInJakarta } from '@/lib/dates'
 import { assertUpdated } from '@/lib/db'
 import { toMoney } from '@/lib/money'
 import { supabase } from '@/lib/supabase'
@@ -78,7 +79,7 @@ export function useTransactions(workspaceId: string, filters: TxFilters, page: n
       if (error) throw error
       return { rows: (data ?? []) as Transaction[], total: count ?? 0 }
     },
-    placeholderData: (previous) => previous,
+    placeholderData: keepInWorkspace(workspaceId),
   })
 }
 
@@ -89,6 +90,7 @@ export function useTransactions(workspaceId: string, filters: TxFilters, page: n
  */
 export function useTransactionTotals(workspaceId: string, filters: TxFilters) {
   return useQuery({
+    placeholderData: keepInWorkspace(workspaceId),
     queryKey: qk.totals(workspaceId, filters),
     queryFn: async () => {
       const { data, error } = await supabase.rpc('report_totals', {
@@ -233,3 +235,40 @@ export function useAuditTrail(workspaceId: string, entityId: string | null) {
     },
   })
 }
+
+/** How far back the streak looks; longer streaks show as "120+". */
+export const STREAK_WINDOW_DAYS = 120
+
+/**
+ * The dates with at least one transaction in the streak window: the raw
+ * material for the logging streak. Lives under the workspace key, so adding
+ * or deleting a transaction refreshes it with everything else. PostgREST
+ * caps a response at 1000 rows, so a busy workspace is read in pages rather
+ * than silently losing its oldest days.
+ */
+export function useLoggingDays(workspaceId: string) {
+  const since = addDays(todayInJakarta(), -STREAK_WINDOW_DAYS)
+  return useQuery({
+    queryKey: [...qk.ws(workspaceId), 'loggingDays', since],
+    enabled: Boolean(workspaceId),
+    queryFn: async (): Promise<string[]> => {
+      const days = new Set<string>()
+      for (let from = 0; ; from += PAGE_ROWS) {
+        const { data, error } = await supabase
+          .from('transactions')
+          .select('occurred_on')
+          .eq('workspace_id', workspaceId)
+          .gte('occurred_on', since)
+          .order('occurred_on', { ascending: false })
+          .order('id')
+          .range(from, from + PAGE_ROWS - 1)
+        if (error) throw error
+        for (const row of data ?? []) days.add(row.occurred_on)
+        if (!data || data.length < PAGE_ROWS) break
+      }
+      return [...days]
+    },
+  })
+}
+
+const PAGE_ROWS = 1000

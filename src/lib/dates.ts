@@ -47,6 +47,12 @@ export function monthRange(date: IsoDate): { from: IsoDate; to: IsoDate } {
   return { from: startOfMonth(date), to: endOfMonth(date) }
 }
 
+/** Shifts by whole days; UTC arithmetic, so no DST or timezone can move it. */
+export function addDays(date: IsoDate, delta: number): IsoDate {
+  const [year, month, day] = splitIso(date)
+  return new Date(Date.UTC(year, month - 1, day + delta)).toISOString().slice(0, 10)
+}
+
 /** Shifts by whole months, clamping the day (31 Jan -> 28 Feb). */
 export function addMonths(date: IsoDate, delta: number): IsoDate {
   const [year, month, day] = splitIso(date)

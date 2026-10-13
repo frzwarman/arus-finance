@@ -4,17 +4,10 @@ import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { TYPE_META } from '@/components/money'
 import { Button } from '@/components/ui/button'
-import {
-  AmountInput,
-  Field,
-  Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Textarea,
-} from '@/components/ui/field'
+import { AmountInput, Field, Input, Textarea } from '@/components/ui/field'
+import { IconTile } from '@/components/ui/tile'
+import { ACCOUNT_LOOK } from '@/features/accounts/visual'
+import { categoryVisual } from '@/features/categories/visual'
 import { isIsoDate, todayInJakarta } from '@/lib/dates'
 import { messageFor } from '@/lib/errors'
 import { formatAmount, parseAmountInput } from '@/lib/money'
@@ -67,6 +60,7 @@ export function TransactionForm({
   categories,
   existing,
   defaultDate,
+  defaultType,
   onDone,
 }: {
   workspaceId: string
@@ -75,7 +69,10 @@ export function TransactionForm({
   categories: Category[]
   existing?: Transaction
   defaultDate?: string
-  onDone: () => void
+  /** Pre-selects the type, e.g. from the Home quick actions. */
+  defaultType?: TransactionType
+  /** Called on cancel and on save; a new entry passes its date along. */
+  onDone: (createdOn?: string) => void
 }) {
   const create = useCreateTransaction(workspaceId, userId)
   const update = useUpdateTransaction(workspaceId)
@@ -102,7 +99,7 @@ export function TransactionForm({
           note: existing.note ?? '',
         }
       : {
-          type: 'expense',
+          type: defaultType ?? 'expense',
           amount: '',
           occurred_on: defaultDate ?? todayInJakarta(),
           account_id: accounts[0]?.id ?? '',
@@ -150,6 +147,8 @@ export function TransactionForm({
       } else {
         await create.mutateAsync({ input, clientRequestId: requestId.current })
         requestId.current = crypto.randomUUID()
+        onDone(input.occurred_on)
+        return
       }
       onDone()
     } catch (err) {
@@ -160,10 +159,10 @@ export function TransactionForm({
   const errors = form.formState.errors
 
   return (
-    <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)} noValidate>
+    <form className="space-y-5" onSubmit={form.handleSubmit(onSubmit)} noValidate>
       <fieldset>
-        <legend className="text-ink mb-1.5 text-sm font-medium">Type</legend>
-        <div className="bg-surface-sunken grid grid-cols-3 gap-1 rounded-control p-1">
+        <legend className="sr-only">Type</legend>
+        <div className="bg-surface-sunken grid grid-cols-3 gap-1 rounded-full p-1">
           {TYPES.map((value) => {
             const meta = TYPE_META[value]
             const selected = type === value
@@ -174,13 +173,11 @@ export function TransactionForm({
                 aria-pressed={selected}
                 onClick={() => form.setValue('type', value, { shouldValidate: false })}
                 className={cn(
-                  'flex h-9 items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-colors',
-                  selected
-                    ? 'bg-surface-raised text-ink shadow-xs'
-                    : 'text-ink-soft hover:text-ink',
+                  'pressable flex h-10 items-center justify-center gap-1.5 rounded-full text-sm font-bold transition-colors',
+                  selected ? TYPE_PILL[value] : 'text-ink-soft hover:text-ink',
                 )}
               >
-                <meta.icon className={cn('size-4', selected && meta.text)} aria-hidden />
+                <meta.icon className="size-4" strokeWidth={2.5} aria-hidden />
                 {meta.label}
               </button>
             )
@@ -190,41 +187,68 @@ export function TransactionForm({
 
       <Field label="Amount" required error={errors.amount?.message} hint="Whole rupiah.">
         {(p) => (
-          <AmountInput
-            {...p}
-            {...form.register('amount')}
-            placeholder="0"
-            className="text-lg font-semibold"
-          />
+          <AmountInput {...p} {...form.register('amount')} placeholder="0" variant="hero" autoFocus={!existing} />
         )}
       </Field>
 
-      <Field label="Date" required error={errors.occurred_on?.message}>
-        {(p) => <Input {...p} type="date" max={todayInJakarta()} {...form.register('occurred_on')} />}
-      </Field>
+      {type === 'transfer' ? null : (
+        <Field label="Category" required error={errors.category_id?.message}>
+          {(p, { labelId }) => (
+            <Controller
+              control={form.control}
+              name="category_id"
+              render={({ field }) => (
+                <div
+                  role="group"
+                  aria-labelledby={labelId}
+                  aria-describedby={p['aria-describedby']}
+                  className="grid grid-cols-4 gap-2"
+                >
+                  {relevantCategories.map((c) => {
+                    const visual = categoryVisual(c)
+                    const selected = field.value === c.id
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => field.onChange(c.id)}
+                        className={cn(
+                          'pressable flex min-w-0 flex-col items-center gap-1 rounded-tile border-2 px-1 py-2 transition-colors',
+                          selected ? 'border-accent bg-accent-soft' : 'hover:bg-surface-sunken border-transparent',
+                        )}
+                      >
+                        <IconTile icon={visual.icon} tone={visual.tone} color={visual.color} size="sm" />
+                        <span className="text-ink line-clamp-2 w-full text-center text-[11px] leading-tight font-bold break-words hyphens-auto">
+                          {c.name}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            />
+          )}
+        </Field>
+      )}
 
       <Field
         label={type === 'transfer' ? 'From account' : 'Account'}
         required
         error={errors.account_id?.message}
       >
-        {(p) => (
+        {(p, { labelId }) => (
           <Controller
             control={form.control}
             name="account_id"
             render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger {...p}>
-                  <SelectValue placeholder="Choose an account" />
-                </SelectTrigger>
-                <SelectContent>
-                  {accounts.map((a) => (
-                    <SelectItem key={a.id} value={a.id}>
-                      {a.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <AccountChips
+                labelId={labelId}
+                describedBy={p['aria-describedby']}
+                accounts={accounts}
+                value={field.value}
+                onChange={field.onChange}
+              />
             )}
           />
         )}
@@ -232,57 +256,32 @@ export function TransactionForm({
 
       {type === 'transfer' ? (
         <Field label="To account" required error={errors.transfer_account_id?.message}>
-          {(p) => (
+          {(p, { labelId }) => (
             <Controller
               control={form.control}
               name="transfer_account_id"
               render={({ field }) => (
-                <Select value={field.value ?? ''} onValueChange={field.onChange}>
-                  <SelectTrigger {...p}>
-                    <SelectValue placeholder="Choose an account" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {accounts
-                      .filter((a) => a.id !== accountId)
-                      .map((a) => (
-                        <SelectItem key={a.id} value={a.id}>
-                          {a.name}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
+                <AccountChips
+                  labelId={labelId}
+                  describedBy={p['aria-describedby']}
+                  accounts={accounts.filter((a) => a.id !== accountId)}
+                  value={field.value ?? ''}
+                  onChange={field.onChange}
+                />
               )}
             />
           )}
         </Field>
-      ) : (
-        <Field label="Category" required error={errors.category_id?.message}>
-          {(p) => (
-            <Controller
-              control={form.control}
-              name="category_id"
-              render={({ field }) => (
-                <Select value={field.value ?? ''} onValueChange={field.onChange}>
-                  <SelectTrigger {...p}>
-                    <SelectValue placeholder="Choose a category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {relevantCategories.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>
-                        {c.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          )}
-        </Field>
-      )}
+      ) : null}
 
-      <Field label={type === 'income' ? 'Source' : 'Payee'} error={errors.payee?.message}>
-        {(p) => <Input {...p} {...form.register('payee')} placeholder="Optional" autoComplete="off" />}
-      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={type === 'income' ? 'Source' : 'Payee'} error={errors.payee?.message}>
+          {(p) => <Input {...p} {...form.register('payee')} placeholder="Optional" autoComplete="off" />}
+        </Field>
+        <Field label="Date" required error={errors.occurred_on?.message}>
+          {(p) => <Input {...p} type="date" max={todayInJakarta()} {...form.register('occurred_on')} />}
+        </Field>
+      </div>
 
       <Field label="Note" error={errors.note?.message}>
         {(p) => <Textarea {...p} {...form.register('note')} placeholder="Optional" rows={2} />}
@@ -294,14 +293,63 @@ export function TransactionForm({
         </p>
       ) : null}
 
-      <div className="flex justify-end gap-2 pt-1">
-        <Button type="button" variant="ghost" onClick={onDone} disabled={busy}>
+      {/* Pinned to the bottom of the sheet so the action never scrolls away. */}
+      <div className="bg-surface-raised border-line sticky bottom-0 -mx-4 flex gap-2 border-t px-4 pt-3 sm:-mx-5 sm:px-5">
+        <Button type="button" variant="ghost" onClick={() => onDone()} disabled={busy}>
           Cancel
         </Button>
-        <Button type="submit" variant="primary" loading={busy}>
+        <Button type="submit" variant="primary" size="lg" className="flex-1" loading={busy}>
           {existing ? 'Save changes' : 'Add transaction'}
         </Button>
       </div>
     </form>
+  )
+}
+
+/** Selected type pill, tinted with that type's meaning. */
+const TYPE_PILL: Record<TransactionType, string> = {
+  expense: 'bg-expense-soft text-expense shadow-card',
+  income: 'bg-income-soft text-income shadow-card',
+  transfer: 'bg-transfer-soft text-transfer shadow-card',
+}
+
+/** One tap per account instead of a dropdown: there are rarely more than a handful. */
+function AccountChips({
+  labelId,
+  describedBy,
+  accounts,
+  value,
+  onChange,
+}: {
+  labelId: string
+  describedBy: string | undefined
+  accounts: Account[]
+  value: string
+  onChange: (id: string) => void
+}) {
+  return (
+    <div role="group" aria-labelledby={labelId} aria-describedby={describedBy} className="flex flex-wrap gap-2">
+      {accounts.map((a) => {
+        const Icon = ACCOUNT_LOOK[a.type].icon
+        const selected = value === a.id
+        return (
+          <button
+            key={a.id}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => onChange(a.id)}
+            className={cn(
+              'pressable inline-flex h-10 items-center gap-2 rounded-full border-2 pr-4 pl-3 text-sm font-bold transition-colors',
+              selected
+                ? 'border-accent bg-accent-soft text-accent-ink'
+                : 'border-line text-ink-soft hover:text-ink hover:bg-surface-sunken',
+            )}
+          >
+            <Icon className="size-4" aria-hidden />
+            {a.name}
+          </button>
+        )
+      })}
+    </div>
   )
 }

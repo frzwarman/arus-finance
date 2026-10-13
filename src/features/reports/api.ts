@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { qk } from '@/app/query'
+import { keepInWorkspace, qk } from '@/app/query'
 import { toMoney } from '@/lib/money'
 import { supabase } from '@/lib/supabase'
 
 export function useSpendingByCategory(workspaceId: string, from: string, to: string) {
   return useQuery({
+    placeholderData: keepInWorkspace(workspaceId),
     queryKey: qk.spending(workspaceId, from, to),
     queryFn: async () => {
       const { data, error } = await supabase.rpc('spending_by_category', {
@@ -25,6 +26,7 @@ export function useSpendingByCategory(workspaceId: string, from: string, to: str
 
 export function useMonthlySeries(workspaceId: string, months: number, anchor: string) {
   return useQuery({
+    placeholderData: keepInWorkspace(workspaceId),
     queryKey: qk.series(workspaceId, months, anchor),
     queryFn: async () => {
       const { data, error } = await supabase.rpc('monthly_series', {

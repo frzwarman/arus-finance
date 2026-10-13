@@ -5,28 +5,27 @@ import type { ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
 
 const button = cva(
-  'inline-flex items-center justify-center gap-2 rounded-control font-semibold ' +
-    'transition-[background-color,color,transform,box-shadow] duration-200 ease-swift ' +
+  'inline-flex items-center justify-center gap-2 rounded-full font-bold ' +
+    'transition-[background-color,color,transform,box-shadow] duration-150 ease-swift ' +
     'select-none whitespace-nowrap active:scale-[0.97] ' +
     'disabled:pointer-events-none disabled:opacity-50 ' +
     "[&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        primary:
-          'bg-accent-strong text-white rounded-full hover:bg-accent hover:-translate-y-0.5 ' +
-          'shadow-[0_10px_28px_-10px_var(--color-accent)] dark:text-surface-sunken',
-        secondary: 'bg-surface-raised text-ink border border-line hover:bg-surface-sunken',
+        primary: 'bg-accent-strong text-on-accent shadow-pop hover:brightness-110',
+        secondary: 'bg-surface-raised text-ink border border-line-strong hover:bg-surface-sunken',
+        soft: 'bg-accent-soft text-accent-ink hover:brightness-[0.97] dark:hover:brightness-110',
         ghost: 'text-ink-soft hover:bg-surface-sunken hover:text-ink',
-        danger: 'bg-expense text-white rounded-full hover:opacity-90',
-        link: 'text-accent-ink underline underline-offset-4 hover:text-accent',
+        danger: 'bg-expense text-white hover:brightness-110 dark:text-surface',
+        link: 'text-accent-ink underline underline-offset-4 hover:text-accent-strong',
       },
       size: {
-        sm: 'h-8 px-3 text-sm',
-        md: 'h-10 px-4 text-sm',
-        lg: 'h-11 px-5 text-base',
-        icon: 'size-10 p-0',
-        iconSm: 'size-8 p-0',
+        sm: 'h-9 px-4 text-sm',
+        md: 'h-11 px-5 text-sm',
+        lg: 'h-12 px-6 text-base',
+        icon: 'size-11 p-0',
+        iconSm: 'size-9 p-0',
       },
     },
     defaultVariants: { variant: 'secondary', size: 'md' },

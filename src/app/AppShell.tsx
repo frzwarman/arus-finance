@@ -1,16 +1,16 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import {
   ChartPie,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Check,
-  LayoutDashboard,
-  ListOrdered,
+  House,
   LogOut,
   Monitor,
   Moon,
   Plus,
+  ReceiptText,
   Settings,
   Sun,
   Target,
@@ -20,7 +20,8 @@ import {
 } from 'lucide-react'
 import * as Popover from '@radix-ui/react-popover'
 import { motion, useReducedMotion } from 'motion/react'
-import { useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Celebration, type CelebrationMessage } from '@/components/celebration'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
@@ -35,164 +36,217 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from '@/components/ui/menu'
+import { IconTile, type PopTone } from '@/components/ui/tile'
 import { useAccounts } from '@/features/accounts/api'
 import { useSession, useWorkspace } from '@/features/auth/session'
 import { useCategories } from '@/features/categories/api'
 import { useProfile } from '@/features/settings/api'
+import { useLoggingDays } from '@/features/transactions/api'
+import { celebrationFor } from '@/features/transactions/streak'
 import { TransactionForm } from '@/features/transactions/TransactionForm'
 import { formatMonth, isoMonth, startOfMonth, todayInJakarta } from '@/lib/dates'
 import { cn } from '@/lib/utils'
+import type { TransactionType } from '@/types/database'
+import { AddContext } from './add'
 import { useMonth } from './month'
 import { useTheme, type Theme } from './theme'
 
-const NAV: { to: string; label: string; icon: LucideIcon }[] = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/transactions', label: 'Transactions', icon: ListOrdered },
-  { to: '/accounts', label: 'Accounts', icon: Wallet },
-  { to: '/budgets', label: 'Budgets', icon: Target },
-  { to: '/reports', label: 'Reports', icon: ChartPie },
-  { to: '/settings', label: 'Settings', icon: Settings },
+const NAV: { to: string; label: string; icon: LucideIcon; tone: PopTone }[] = [
+  { to: '/', label: 'Home', icon: House, tone: 'mint' },
+  { to: '/transactions', label: 'Transactions', icon: ReceiptText, tone: 'sky' },
+  { to: '/accounts', label: 'Accounts', icon: Wallet, tone: 'ocean' },
+  { to: '/budgets', label: 'Budgets', icon: Target, tone: 'tangerine' },
+  { to: '/reports', label: 'Reports', icon: ChartPie, tone: 'grape' },
+  { to: '/settings', label: 'Settings', icon: Settings, tone: 'slate' },
 ]
 
-// Dashboard is the only exact match; the rest highlight on their prefix.
-const MOBILE_NAV = NAV.filter((n) => n.to !== '/settings' && n.to !== '/reports')
+/** On phones, these pages get a month bar; Home carries its own in the band. */
+const MONTH_ROUTES = ['/transactions', '/budgets', '/reports']
+
+const SPRING = { type: 'spring', duration: 0.4, bounce: 0.25 } as const
+
+// Home is the only exact match; the rest highlight on their prefix.
+function isActive(pathname: string, to: string) {
+  return to === '/' ? pathname === '/' : pathname.startsWith(to)
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const [addOpen, setAddOpen] = useState(false)
+  const [add, setAdd] = useState<{ open: boolean; type?: TransactionType }>({ open: false })
+  const [celebration, setCelebration] = useState<CelebrationMessage | null>(null)
   const { pathname } = useRouterState({ select: (s) => s.location })
+  const { canWrite, active } = useWorkspace()
   const reduceMotion = useReducedMotion()
+  const openAdd = useCallback((type?: TransactionType) => setAdd({ open: true, type }), [])
+  const days = useLoggingDays(active?.id ?? '')
+  const endCelebration = useCallback(() => setCelebration(null), [])
+
+  // Entries saved since the last fetch of logging days. Until the refetch
+  // that each save triggers lands, they are added by hand, so two quick
+  // saves cannot both claim the same milestone. Unknown history never
+  // celebrates.
+  const unsynced = useRef<string[]>([])
+  useEffect(() => {
+    unsynced.current = []
+  }, [days.dataUpdatedAt])
+  const onAdded = (date: string) => {
+    if (!days.data) return
+    const message = celebrationFor([...days.data, ...unsynced.current], date, todayInJakarta())
+    unsynced.current.push(date)
+    if (message) setCelebration(message)
+  }
 
   return (
-    <div className="min-h-dvh lg:flex">
-      <Sidebar />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Header onAdd={() => setAddOpen(true)} />
-        <motion.main
-          key={pathname}
-          initial={reduceMotion ? false : { opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-24 sm:px-6 lg:pb-10"
+    <AddContext value={canWrite ? openAdd : null}>
+      <div className="min-h-dvh lg:flex">
+        <a
+          href="#main"
+          className="bg-accent-strong text-on-accent sr-only z-50 rounded-full px-4 py-2 text-sm font-bold focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
         >
-          {children}
-        </motion.main>
-        <MobileNav onAdd={() => setAddOpen(true)} />
+          Skip to content
+        </a>
+        <Sidebar />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <DesktopHeader onAdd={() => openAdd()} />
+          {MONTH_ROUTES.some((r) => pathname.startsWith(r)) ? <MobileMonthBar /> : null}
+          {/* Route changes happen tens of times a day: a quick fade, no travel. */}
+          <motion.main
+            id="main"
+            key={pathname}
+            initial={reduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+            className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-32 sm:px-6 lg:pt-6 lg:pb-12"
+          >
+            {children}
+          </motion.main>
+          <TabBar addOpen={add.open} onAdd={() => openAdd()} />
+        </div>
+        <AddTransactionDialog
+          open={add.open}
+          type={add.type}
+          onOpenChange={(open) => setAdd((s) => ({ ...s, open }))}
+          onAdded={onAdded}
+        />
+        <Celebration message={celebration} onDone={endCelebration} />
       </div>
-      <AddTransactionDialog open={addOpen} onOpenChange={setAddOpen} />
-    </div>
+    </AddContext>
   )
 }
 
-function Brand() {
+export function Brand() {
   return (
-    <Link to="/" className="flex items-center gap-2.5 rounded-lg px-1 py-1">
-      <span className="brand-tile grid size-8 shrink-0 place-items-center rounded-lg">
-        <svg viewBox="0 0 32 32" className="size-5" aria-hidden>
+    <Link to="/" className="pressable flex items-center gap-2.5 rounded-xl px-1 py-1">
+      <span className="brand-tile grid size-9 shrink-0 place-items-center rounded-xl">
+        <svg viewBox="0 0 32 32" className="size-6" aria-hidden>
           <path d="M6 20c4-6 6 2 10-4s6 2 10-4" stroke="white" strokeWidth="3" strokeLinecap="round" fill="none" />
         </svg>
       </span>
-      <span className="text-ink font-display text-base font-semibold tracking-tight">Arus</span>
+      <span className="text-ink text-lg font-extrabold tracking-tight" translate="no">
+        Arus
+      </span>
     </Link>
   )
 }
 
 function Sidebar() {
   const { pathname } = useRouterState({ select: (s) => s.location })
+  const { active } = useWorkspace()
   return (
-    <aside className="glass sticky top-0 hidden h-dvh w-60 shrink-0 border-r lg:flex lg:flex-col">
-      <div className="px-4 py-4">
+    <aside className="bg-surface-raised border-line sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r lg:flex">
+      <div className="px-4 pt-5 pb-4">
         <Brand />
       </div>
-      <div className="px-3 pb-3">
-        <WorkspaceSwitcher />
+      <div className="px-3 pb-4">
+        <WorkspaceMenu>
+          <Button variant="secondary" className="w-full justify-between gap-2">
+            <span className="truncate">{active?.name}</span>
+            <ChevronDown className="text-ink-faint shrink-0" aria-hidden />
+          </Button>
+        </WorkspaceMenu>
       </div>
-      <nav className="flex-1 space-y-0.5 px-3" aria-label="Main">
+      <nav className="flex-1 space-y-1 px-3" aria-label="Main">
         {NAV.map((item) => {
-          const active = item.to === '/' ? pathname === '/' : pathname.startsWith(item.to)
+          const current = isActive(pathname, item.to)
           return (
             <Link
               key={item.to}
               to={item.to}
-              aria-current={active ? 'page' : undefined}
+              aria-current={current ? 'page' : undefined}
               className={cn(
-                'relative flex items-center gap-2.5 rounded-control px-3 py-2 text-sm font-semibold transition-colors',
-                active ? 'text-accent-ink' : 'text-ink-soft hover:bg-surface-sunken hover:text-ink',
+                'relative flex items-center gap-3 rounded-full py-1.5 pr-4 pl-1.5 text-sm font-bold transition-colors',
+                current ? 'text-accent-ink' : 'text-ink-soft hover:text-ink',
               )}
             >
-              {active ? (
+              {current ? (
                 <motion.span
                   layoutId="sidebar-pill"
-                  className="bg-accent-soft absolute inset-0 rounded-control"
-                  transition={{ type: 'spring', stiffness: 520, damping: 42 }}
+                  className="bg-accent-soft absolute inset-0 rounded-full"
+                  transition={SPRING}
                   aria-hidden
                 />
               ) : null}
-              <item.icon className="relative size-4 shrink-0" aria-hidden />
+              <IconTile icon={item.icon} tone={item.tone} size="sm" className="relative rounded-full" />
               <span className="relative">{item.label}</span>
             </Link>
           )
         })}
       </nav>
-      <div className="p-3">
+      <div className="border-line border-t p-3">
         <AccountMenu />
       </div>
     </aside>
   )
 }
 
-function Header({ onAdd }: { onAdd: () => void }) {
+function DesktopHeader({ onAdd }: { onAdd: () => void }) {
   const { canWrite } = useWorkspace()
   return (
-    <header className="glass sticky top-0 z-30 border-b">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:px-6">
-        <div className="lg:hidden">
-          <Brand />
-        </div>
-        <div className="hidden lg:block">
-          <MonthSelector />
-        </div>
+    <header className="bg-surface/85 border-line sticky top-0 z-30 hidden border-b backdrop-blur-md lg:block">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-2 px-6">
+        <MonthSelector />
         <div className="flex-1" />
-        <div className="lg:hidden">
-          <WorkspaceSwitcher compact />
-        </div>
         {canWrite ? (
-          <Button variant="primary" size="sm" className="hidden lg:inline-flex" onClick={onAdd}>
+          <Button variant="primary" onClick={onAdd}>
             <Plus aria-hidden />
             Add transaction
           </Button>
         ) : null}
-        <div className="lg:hidden">
-          <AccountMenu compact />
-        </div>
-      </div>
-      <div className="border-line border-t px-4 py-2 sm:px-6 lg:hidden">
-        <MonthSelector />
       </div>
     </header>
+  )
+}
+
+function MobileMonthBar() {
+  return (
+    <div className="bg-surface/85 border-line sticky top-0 z-20 flex justify-center border-b px-4 py-1.5 backdrop-blur-md lg:hidden">
+      <MonthSelector />
+    </div>
   )
 }
 
 /**
  * Arrows step one month; the label opens a year-by-month grid for jumping
  * further. A native <input type="month"> would be the obvious choice, but
- * desktop Safari renders it as a plain text box.
+ * desktop Safari renders it as a plain text box. `onBand` is the white
+ * version that sits on Home's jade header.
  */
-function MonthSelector() {
+export function MonthSelector({ onBand }: { onBand?: boolean }) {
   const { month, step, isCurrent, setMonth } = useMonth()
+  const arrow = cn(onBand && 'text-white hover:bg-white/15 hover:text-white')
   return (
-    <div className="flex items-center gap-1">
-      <Button variant="ghost" size="iconSm" aria-label="Previous month" onClick={() => step(-1)}>
+    <div className="flex items-center gap-0.5">
+      <Button variant="ghost" size="iconSm" className={arrow} aria-label="Previous month" onClick={() => step(-1)}>
         <ChevronLeft aria-hidden />
       </Button>
-      <MonthPicker month={month} onPick={setMonth} />
-      <Button variant="ghost" size="iconSm" aria-label="Next month" onClick={() => step(1)}>
+      <MonthPicker month={month} onPick={setMonth} onBand={onBand} />
+      <Button variant="ghost" size="iconSm" className={arrow} aria-label="Next month" onClick={() => step(1)}>
         <ChevronRight aria-hidden />
       </Button>
       {!isCurrent ? (
         <Button
           variant="link"
           size="sm"
-          className="ml-1"
+          className={cn('px-2', onBand && 'text-white hover:text-white')}
           onClick={() => setMonth(startOfMonth(todayInJakarta()))}
         >
           Today
@@ -202,7 +256,15 @@ function MonthSelector() {
   )
 }
 
-export function MonthPicker({ month, onPick }: { month: string; onPick: (month: string) => void }) {
+export function MonthPicker({
+  month,
+  onPick,
+  onBand,
+}: {
+  month: string
+  onPick: (month: string) => void
+  onBand?: boolean
+}) {
   const [open, setOpen] = useState(false)
   const [year, setYear] = useState(() => Number(month.slice(0, 4)))
   const thisMonth = startOfMonth(todayInJakarta())
@@ -217,21 +279,26 @@ export function MonthPicker({ month, onPick }: { month: string; onPick: (month: 
       }}
     >
       <Popover.Trigger asChild>
-        <Button variant="ghost" size="sm" className="min-w-32 text-ink" aria-label="Choose month">
+        <Button
+          variant="ghost"
+          size="sm"
+          className={cn('min-w-32', onBand ? 'text-white hover:bg-white/15 hover:text-white' : 'text-ink')}
+          aria-label="Choose month"
+        >
           <span aria-live="polite">{formatMonth(month)}</span>
-          <ChevronDown className="size-3.5 opacity-60" aria-hidden />
+          <ChevronDown className="size-3.5 opacity-70" aria-hidden />
         </Button>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
           sideOffset={6}
-          className="bg-surface-raised border-line dialog-pop z-50 w-64 rounded-control border p-2 shadow-lg"
+          className="panel-float dialog-pop z-50 w-64 origin-(--radix-popover-content-transform-origin) rounded-tile border p-2"
         >
           <div className="flex items-center justify-between">
             <Button variant="ghost" size="iconSm" aria-label="Previous year" onClick={() => setYear(year - 1)}>
               <ChevronLeft aria-hidden />
             </Button>
-            <span className="text-ink font-display text-sm font-semibold">{year}</span>
+            <span className="text-ink text-sm font-extrabold">{year}</span>
             <Button variant="ghost" size="iconSm" aria-label="Next year" onClick={() => setYear(year + 1)}>
               <ChevronRight aria-hidden />
             </Button>
@@ -251,10 +318,8 @@ export function MonthPicker({ month, onPick }: { month: string; onPick: (month: 
                     setOpen(false)
                   }}
                   className={cn(
-                    'rounded-control py-2 text-sm font-medium transition-colors',
-                    selected
-                      ? 'bg-accent-strong text-white dark:text-surface-sunken'
-                      : 'text-ink hover:bg-surface-sunken',
+                    'pressable rounded-full py-2 text-sm font-semibold transition-colors',
+                    selected ? 'bg-accent-strong text-on-accent' : 'text-ink hover:bg-surface-sunken',
                     value === thisMonth && !selected && 'text-accent-ink',
                   )}
                 >
@@ -269,22 +334,14 @@ export function MonthPicker({ month, onPick }: { month: string; onPick: (month: 
   )
 }
 
-function WorkspaceSwitcher({ compact }: { compact?: boolean }) {
+/** The workspace list behind any trigger: the sidebar button, Home's title. */
+export function WorkspaceMenu({ children }: { children: ReactNode }) {
   const { workspaces, active, setActive } = useWorkspace()
   if (!active) return null
 
   return (
     <Menu>
-      <MenuTrigger asChild>
-        <Button
-          variant="secondary"
-          size={compact ? 'sm' : 'md'}
-          className={cn('justify-between gap-2', compact ? 'max-w-40' : 'w-full')}
-        >
-          <span className="truncate">{active.name}</span>
-          <ChevronDown className="text-ink-faint shrink-0" aria-hidden />
-        </Button>
-      </MenuTrigger>
+      <MenuTrigger asChild>{children}</MenuTrigger>
       <MenuContent align="start">
         <MenuLabel>Workspaces</MenuLabel>
         {workspaces.map((w) => (
@@ -312,7 +369,7 @@ const THEME_OPTIONS: { value: Theme; label: string; icon: LucideIcon }[] = [
   { value: 'system', label: 'System', icon: Monitor },
 ]
 
-function AccountMenu({ compact }: { compact?: boolean }) {
+function AccountMenu() {
   const { userId, email, signOut } = useSession()
   const { theme, setTheme } = useTheme()
   const profile = useProfile(userId ?? '')
@@ -321,24 +378,14 @@ function AccountMenu({ compact }: { compact?: boolean }) {
   return (
     <Menu>
       <MenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size={compact ? 'iconSm' : 'md'}
-          className={cn(!compact && 'w-full justify-start gap-2')}
-          aria-label="Account menu"
-        >
-          <Avatar
-            src={profile.data?.avatar_url}
-            name={name}
-            email={email}
-            className="size-6 text-[10px]"
-          />
-          {!compact ? <span className="truncate text-sm">{name ?? email}</span> : null}
+        <Button variant="ghost" className="w-full justify-start gap-2.5 px-2" aria-label="Account menu">
+          <Avatar src={profile.data?.avatar_url} name={name} email={email} className="size-8 text-xs" />
+          <span className="text-ink truncate text-sm">{name ?? email}</span>
         </Button>
       </MenuTrigger>
       <MenuContent align="end">
         <MenuLabel>
-          <span className="block truncate">{name ?? email}</span>
+          <span className="text-ink block truncate">{name ?? email}</span>
           {name ? <span className="text-ink-faint block truncate font-normal">{email}</span> : null}
         </MenuLabel>
         <MenuSeparator />
@@ -367,62 +414,102 @@ function AccountMenu({ compact }: { compact?: boolean }) {
   )
 }
 
-function MobileNav({ onAdd }: { onAdd: () => void }) {
-  const { pathname } = useRouterState({ select: (s) => s.location })
+/**
+ * The phone's tab bar: four destinations around a raised Add button, which is
+ * the thing people do most. The Add icon turns into a close mark while the
+ * sheet is open.
+ */
+function TabBar({ addOpen, onAdd }: { addOpen: boolean; onAdd: () => void }) {
   const { canWrite } = useWorkspace()
+  const { userId, email } = useSession()
+  const profile = useProfile(userId ?? '')
 
   return (
     <nav
       aria-label="Main"
-      className="glass-strong fixed inset-x-0 bottom-0 z-30 flex items-stretch border-t px-1 pb-safe lg:hidden"
+      className="panel-float fixed inset-x-0 bottom-0 z-30 rounded-t-[1.75rem] border-t px-2 pt-1 pb-safe lg:hidden"
     >
-      {MOBILE_NAV.map((item) => {
-        const active = item.to === '/' ? pathname === '/' : pathname.startsWith(item.to)
-        return (
-          <Link
-            key={item.to}
-            to={item.to}
-            aria-current={active ? 'page' : undefined}
-            className={cn(
-              'relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 pt-2 text-[11px] font-semibold',
-              active ? 'text-accent-ink' : 'text-ink-soft',
-            )}
-          >
-            {active ? (
+      <div className={cn('mx-auto grid max-w-md items-end', canWrite ? 'grid-cols-5' : 'grid-cols-4')}>
+        <Tab to="/" label="Home" icon={<House className={TAB_ICON} />} />
+        <Tab to="/transactions" label="Transactions" icon={<ReceiptText className={TAB_ICON} />} />
+        {canWrite ? (
+          <div className="flex flex-col items-center">
+            <motion.button
+              type="button"
+              onClick={onAdd}
+              aria-label="Add"
+              whileTap={{ scale: 0.88 }}
+              transition={{ type: 'spring', duration: 0.35, bounce: 0.45 }}
+              className="bg-accent-strong text-on-accent shadow-pop ring-surface-raised -mt-6 grid size-[3.75rem] place-items-center rounded-full ring-[5px]"
+            >
               <motion.span
-                layoutId="mobile-dot"
-                className="bg-accent absolute top-1 h-1 w-6 rounded-full"
-                transition={{ type: 'spring', stiffness: 520, damping: 42 }}
-                aria-hidden
-              />
-            ) : null}
-            <item.icon className="size-5" aria-hidden />
-            {item.label}
-          </Link>
-        )
-      })}
-      {canWrite ? (
-        <button
-          type="button"
-          onClick={onAdd}
-          className="text-accent-ink flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 pt-2 text-[11px] font-medium"
-        >
-          <span className="bg-accent-strong grid size-7 place-items-center rounded-full text-white">
-            <Plus className="size-4" aria-hidden />
-          </span>
-          Add
-        </button>
-      ) : null}
+                className="grid place-items-center"
+                animate={{ rotate: addOpen ? 45 : 0 }}
+                transition={{ type: 'spring', duration: 0.35, bounce: 0.3 }}
+              >
+                <Plus className="size-7" strokeWidth={2.6} aria-hidden />
+              </motion.span>
+            </motion.button>
+            <span className="text-ink-soft mt-0.5 text-[11px] font-bold" aria-hidden>
+              Add
+            </span>
+          </div>
+        ) : null}
+        <Tab to="/budgets" label="Budgets" icon={<Target className={TAB_ICON} />} />
+        <Tab
+          to="/settings"
+          label="Me"
+          icon={
+            <Avatar
+              src={profile.data?.avatar_url}
+              name={profile.data?.display_name ?? null}
+              email={email}
+              className="relative size-6 text-[9px]"
+            />
+          }
+        />
+      </div>
     </nav>
+  )
+}
+
+const TAB_ICON = 'relative size-[1.375rem]'
+
+function Tab({ to, label, icon }: { to: string; label: string; icon: ReactNode }) {
+  const { pathname } = useRouterState({ select: (s) => s.location })
+  const current = isActive(pathname, to)
+  return (
+    <Link
+      to={to}
+      aria-current={current ? 'page' : undefined}
+      className={cn(
+        'pressable flex min-h-14 flex-col items-center justify-center gap-0.5 pt-1 text-[11px] font-bold',
+        current ? 'text-accent-ink' : 'text-ink-soft',
+      )}
+    >
+      {/* Hidden from assistive tech: the label names the tab (the avatar's
+          initials would otherwise be read as part of it). */}
+      <span className="relative grid h-8 w-14 place-items-center" aria-hidden>
+        {current ? (
+          <motion.span layoutId="tab-pill" className="bg-accent-soft absolute inset-0 rounded-full" transition={SPRING} />
+        ) : null}
+        {icon}
+      </span>
+      {label}
+    </Link>
   )
 }
 
 function AddTransactionDialog({
   open,
+  type,
   onOpenChange,
+  onAdded,
 }: {
   open: boolean
+  type?: TransactionType
   onOpenChange: (open: boolean) => void
+  onAdded: (date: string) => void
 }) {
   const { active } = useWorkspace()
   const { userId } = useSession()
@@ -452,12 +539,17 @@ function AddTransactionDialog({
             />
           ) : (
             <TransactionForm
+              key={type ?? 'expense'}
               workspaceId={active.id}
               userId={userId}
               accounts={usable}
               categories={categories.data ?? []}
               defaultDate={isCurrentMonth ? undefined : month}
-              onDone={() => onOpenChange(false)}
+              defaultType={type}
+              onDone={(createdOn) => {
+                onOpenChange(false)
+                if (createdOn) onAdded(createdOn)
+              }}
             />
           )}
         </DialogContent>

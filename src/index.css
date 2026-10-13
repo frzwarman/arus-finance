@@ -5,103 +5,163 @@
 /*
  * Arus design tokens.
  *
- * Neutral surfaces carry the interface; a single teal accent carries action.
- * Financial meaning (income / expense / transfer) always pairs its colour with
- * a sign or an icon, so the palette is never the only signal.
+ * A jade brand on bright paper, with a set of candy "pop" tones for the tiles
+ * that make the app feel like a super-app home screen. Financial meaning
+ * (income / expense / transfer) always pairs its colour with a sign or an
+ * icon, so the palette is never the only signal.
+ *
+ * Every pairing below was checked for WCAG AA: 4.5:1 for text, 3:1 for icons
+ * and large text, in both themes.
  */
 @theme {
-  /* Paper with a faint mint cast and deep-teal ink, both pulled from the
-     logo: the ink is the wordmark's forest teal, never a tinted black. */
-  --color-surface: oklch(0.978 0.008 175);
-  --color-surface-raised: oklch(0.995 0.003 175);
-  --color-surface-sunken: oklch(0.945 0.018 175);
-  --color-line: oklch(0.89 0.025 175);
-  --color-line-strong: oklch(0.81 0.035 175);
-  --color-ink: oklch(0.27 0.045 175);
-  --color-ink-soft: oklch(0.48 0.045 175);
-  --color-ink-faint: oklch(0.62 0.04 175);
+  /* Paper with a faint jade cast, ink in deep forest green. */
+  --color-surface: oklch(0.972 0.007 165);
+  --color-surface-raised: oklch(0.997 0.002 165);
+  --color-surface-sunken: oklch(0.945 0.014 165);
+  --color-line: oklch(0.905 0.016 165);
+  --color-line-strong: oklch(0.82 0.025 165);
+  --color-ink: oklch(0.26 0.035 168);
+  --color-ink-soft: oklch(0.47 0.03 168);
+  --color-ink-faint: oklch(0.55 0.025 168);
 
-  /* Teal from the mark: the one colour that means "do something". */
-  --color-accent: oklch(0.62 0.13 172);
-  --color-accent-strong: oklch(0.5 0.11 172);
-  --color-accent-soft: oklch(0.93 0.05 172);
-  --color-accent-ink: oklch(0.4 0.09 172);
+  /* Jade. `accent` is the bright fill; anything carrying small white text
+     uses `accent-strong` (5.5:1). */
+  --color-accent: oklch(0.67 0.165 160);
+  --color-accent-strong: oklch(0.5 0.125 162);
+  --color-accent-soft: oklch(0.95 0.045 160);
+  --color-accent-ink: oklch(0.42 0.1 163);
+  --color-on-accent: oklch(1 0 0);
 
-  /* Money pairs colour with a sign or an icon everywhere it appears, so
-     these only need to be three unmistakably different things. Income sits
-     on the leafy side of green so it never reads as the teal accent;
-     lightness stays around 0.55 so all three pass as small text. */
-  --color-income: oklch(0.55 0.17 138);
-  --color-income-soft: oklch(0.94 0.07 138);
-  --color-expense: oklch(0.58 0.2 22);
-  --color-expense-soft: oklch(0.94 0.05 22);
-  --color-transfer: oklch(0.56 0.14 250);
-  --color-transfer-soft: oklch(0.94 0.045 250);
-  --color-warn: oklch(0.68 0.15 75);
-  --color-warn-soft: oklch(0.95 0.06 75);
+  /* The Home header band. White text stays above 4.4:1 across the gradient. */
+  --color-band-from: oklch(0.47 0.115 163);
+  --color-band-to: oklch(0.55 0.14 161);
+  --color-band-glow: oklch(0.78 0.16 158);
 
-  /* Skeleton base and the light that sweeps across it. */
-  --color-skeleton: oklch(0.905 0.015 175);
-  --color-skeleton-sheen: oklch(1 0 0 / 0.55);
+  --color-income: oklch(0.53 0.15 142);
+  --color-income-soft: oklch(0.94 0.06 142);
+  --color-expense: oklch(0.56 0.19 25);
+  --color-expense-soft: oklch(0.94 0.045 25);
+  --color-transfer: oklch(0.53 0.14 252);
+  --color-transfer-soft: oklch(0.94 0.04 252);
+  --color-warn: oklch(0.56 0.12 70);
+  --color-warn-soft: oklch(0.95 0.06 80);
 
-  /* Glass: a translucent pane over the wash. Alpha is high enough that text
-     keeps AA contrast where the wash is strongest. Shadows carry the ink's
-     hue rather than grey, so they sit in the same world as the paper. */
-  --color-glass: oklch(1 0 0 / 0.66);
-  --color-glass-strong: oklch(1 0 0 / 0.84);
-  --color-glass-line: oklch(1 0 0 / 0.7);
-  --shadow-glass: 0 1px 2px oklch(0.3 0.06 175 / 0.06), 0 12px 32px -14px oklch(0.3 0.06 175 / 0.2);
-  --shadow-glass-lg: 0 2px 4px oklch(0.3 0.06 175 / 0.08), 0 32px 64px -24px oklch(0.3 0.06 175 / 0.32);
+  /* Chart pair for income vs expense bars. The text tokens above sit at one
+     lightness, which colour-blind readers cannot separate as adjacent bars;
+     these are pulled apart in lightness and pass the dataviz validator
+     (deuteranope dE 8.3 here, 9.7 in dark; both >= 3:1 on the surface). */
+  --color-chart-income: oklch(0.45 0.13 142);
+  --color-chart-expense: oklch(0.64 0.19 25);
 
-  /* Radius says what a thing is: panes are soft, controls are crisp, and
-     the primary action is a pill (see button.tsx). */
+  /* Pop tones: soft tile background + strong icon colour (>= 3.7:1). */
+  --color-pop-mint: oklch(0.55 0.15 160);
+  --color-pop-mint-soft: oklch(0.94 0.05 160);
+  --color-pop-sky: oklch(0.55 0.15 230);
+  --color-pop-sky-soft: oklch(0.94 0.05 230);
+  --color-pop-sun: oklch(0.55 0.15 85);
+  --color-pop-sun-soft: oklch(0.94 0.05 85);
+  --color-pop-coral: oklch(0.55 0.15 28);
+  --color-pop-coral-soft: oklch(0.94 0.05 28);
+  --color-pop-grape: oklch(0.55 0.15 300);
+  --color-pop-grape-soft: oklch(0.94 0.05 300);
+  --color-pop-bubblegum: oklch(0.55 0.15 350);
+  --color-pop-bubblegum-soft: oklch(0.94 0.05 350);
+  --color-pop-tangerine: oklch(0.55 0.15 55);
+  --color-pop-tangerine-soft: oklch(0.94 0.05 55);
+  --color-pop-ocean: oklch(0.55 0.15 262);
+  --color-pop-ocean-soft: oklch(0.94 0.05 262);
+  --color-pop-slate: oklch(0.5 0.03 200);
+  --color-pop-slate-soft: oklch(0.93 0.01 200);
+
+  --color-skeleton: oklch(0.925 0.012 165);
+  --color-skeleton-sheen: oklch(1 0 0 / 0.6);
+
+  /* Shadows carry the ink's hue rather than grey. Dark mode swaps them for a
+     hairline, since a shadow on near-black reads as dirt. */
+  --shadow-card: 0 1px 2px oklch(0.3 0.06 168 / 0.05), 0 10px 28px -16px oklch(0.3 0.06 168 / 0.22);
+  --shadow-float: 0 2px 6px oklch(0.3 0.06 168 / 0.08), 0 28px 56px -24px oklch(0.3 0.06 168 / 0.38);
+  --shadow-pop: 0 10px 24px -8px oklch(0.5 0.125 162 / 0.55);
+
+  /*
+   * Shape is a rule, not a mood:
+   *   sheets and cards 24px, tiles 16px, inputs 14px, buttons/chips/tabs pill.
+   */
   --radius-card: 1.5rem;
+  --radius-tile: 1rem;
   --radius-control: 0.875rem;
 
-  /* Unbounded is wide and heavy and only ever carries a headline, the brand
-     or the one number that matters. Manrope does everything else and has
-     tabular figures for rupiah columns. */
-  --font-sans: 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Unbounded', 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  /* Plus Jakarta Sans everywhere: the city's own typeface, for an app that
+     keeps Jakarta time. Weight carries the hierarchy (800 display, 700
+     headings, 600 labels), and tabular figures line up rupiah. */
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  --ease-swift: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Strong ease-out for UI, the iOS drawer curve for sheets, and a small
+     overshoot kept for the few playful moments. */
+  --ease-swift: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-out-back: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @layer theme {
   .dark {
-    --color-surface: oklch(0.17 0.02 180);
-    --color-surface-raised: oklch(0.22 0.022 180);
-    --color-surface-sunken: oklch(0.14 0.018 180);
-    --color-line: oklch(0.31 0.03 180);
-    --color-line-strong: oklch(0.41 0.035 180);
-    --color-ink: oklch(0.96 0.008 175);
-    --color-ink-soft: oklch(0.75 0.03 175);
-    --color-ink-faint: oklch(0.58 0.035 175);
+    --color-surface: oklch(0.165 0.014 168);
+    --color-surface-raised: oklch(0.215 0.017 168);
+    --color-surface-sunken: oklch(0.26 0.02 168);
+    --color-line: oklch(0.3 0.02 168);
+    --color-line-strong: oklch(0.4 0.025 168);
+    --color-ink: oklch(0.965 0.005 165);
+    --color-ink-soft: oklch(0.76 0.02 165);
+    --color-ink-faint: oklch(0.66 0.02 165);
 
-    --color-accent: oklch(0.76 0.13 170);
-    --color-accent-strong: oklch(0.82 0.13 168);
-    --color-accent-soft: oklch(0.3 0.06 172);
-    --color-accent-ink: oklch(0.86 0.1 170);
+    --color-accent: oklch(0.76 0.15 160);
+    --color-accent-strong: oklch(0.76 0.15 160);
+    --color-accent-soft: oklch(0.3 0.06 162);
+    --color-accent-ink: oklch(0.84 0.12 160);
+    --color-on-accent: oklch(0.165 0.014 168);
 
-    --color-income: oklch(0.8 0.17 138);
-    --color-income-soft: oklch(0.3 0.06 138);
-    --color-expense: oklch(0.74 0.16 22);
-    --color-expense-soft: oklch(0.32 0.07 22);
-    --color-transfer: oklch(0.76 0.12 250);
-    --color-transfer-soft: oklch(0.31 0.06 250);
-    --color-warn: oklch(0.82 0.15 78);
-    --color-warn-soft: oklch(0.33 0.07 78);
+    --color-band-from: oklch(0.36 0.08 165);
+    --color-band-to: oklch(0.44 0.1 162);
+    --color-band-glow: oklch(0.7 0.14 158);
 
-    --color-skeleton: oklch(0.28 0.03 180);
-    --color-skeleton-sheen: oklch(1 0 0 / 0.08);
+    --color-income: oklch(0.8 0.16 142);
+    --color-income-soft: oklch(0.3 0.06 142);
+    --color-expense: oklch(0.74 0.15 25);
+    --color-expense-soft: oklch(0.31 0.07 25);
+    --color-transfer: oklch(0.76 0.11 252);
+    --color-transfer-soft: oklch(0.3 0.06 252);
+    --color-warn: oklch(0.8 0.13 80);
+    --color-warn-soft: oklch(0.32 0.06 80);
 
-    --color-glass: oklch(0.24 0.025 180 / 0.66);
-    --color-glass-strong: oklch(0.24 0.025 180 / 0.86);
-    --color-glass-line: oklch(0.8 0.06 175 / 0.16);
-    --shadow-glass: 0 1px 2px oklch(0 0 0 / 0.3), 0 12px 32px -14px oklch(0 0 0 / 0.55);
-    --shadow-glass-lg: 0 2px 4px oklch(0 0 0 / 0.35), 0 32px 64px -24px oklch(0 0 0 / 0.65);
+    --color-chart-income: oklch(0.66 0.155 143);
+    --color-chart-expense: oklch(0.55 0.18 28);
+
+    --color-pop-mint: oklch(0.82 0.13 160);
+    --color-pop-mint-soft: oklch(0.3 0.07 160);
+    --color-pop-sky: oklch(0.82 0.13 230);
+    --color-pop-sky-soft: oklch(0.3 0.07 230);
+    --color-pop-sun: oklch(0.82 0.13 85);
+    --color-pop-sun-soft: oklch(0.3 0.07 85);
+    --color-pop-coral: oklch(0.82 0.13 28);
+    --color-pop-coral-soft: oklch(0.3 0.07 28);
+    --color-pop-grape: oklch(0.82 0.13 300);
+    --color-pop-grape-soft: oklch(0.3 0.07 300);
+    --color-pop-bubblegum: oklch(0.82 0.13 350);
+    --color-pop-bubblegum-soft: oklch(0.3 0.07 350);
+    --color-pop-tangerine: oklch(0.82 0.13 55);
+    --color-pop-tangerine-soft: oklch(0.3 0.07 55);
+    --color-pop-ocean: oklch(0.82 0.13 262);
+    --color-pop-ocean-soft: oklch(0.3 0.07 262);
+    --color-pop-slate: oklch(0.8 0.02 200);
+    --color-pop-slate-soft: oklch(0.3 0.015 200);
+
+    --color-skeleton: oklch(0.27 0.02 168);
+    --color-skeleton-sheen: oklch(1 0 0 / 0.07);
+
+    --shadow-card: 0 0 0 1px oklch(1 0 0 / 0.05);
+    --shadow-float: 0 0 0 1px oklch(1 0 0 / 0.06), 0 28px 56px -20px oklch(0 0 0 / 0.7);
+    --shadow-pop: 0 10px 24px -8px oklch(0.76 0.15 160 / 0.35);
   }
 }
 
@@ -112,6 +172,32 @@
 
   html {
     -webkit-text-size-adjust: 100%;
+    /* Presses get their own feedback (.pressable, buttons), not the grey flash. */
+    -webkit-tap-highlight-color: transparent;
+    color-scheme: light;
+    /* Keyboard focus never lands under the sticky month bar or the tab bar. */
+    scroll-padding-top: 4.5rem;
+    scroll-padding-bottom: 7rem;
+  }
+  html.dark {
+    /* Native controls (date picker, scrollbars) follow the app's theme. */
+    color-scheme: dark;
+  }
+  @media (min-width: 64rem) {
+    html {
+      scroll-padding-bottom: 1rem;
+    }
+  }
+
+  /* No double-tap-to-zoom wait on anything you press. */
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  label,
+  [role='button'] {
+    touch-action: manipulation;
   }
 
   body {
@@ -126,50 +212,8 @@
 
   h1 {
     font-family: var(--font-display);
-    letter-spacing: -0.01em;
-  }
-
-  /*
-   * The wash: arus means current. Four blobs of candy colour on two fixed
-   * layers, each drifting a few percent on a slow loop -- the only motion in
-   * the app that nobody asked for, and the thing that makes it feel alive.
-   * Oversized so the drift never reveals an edge; transform-only so it is
-   * composited and costs nothing per frame.
-   */
-  body::before,
-  body::after {
-    content: '';
-    position: fixed;
-    inset: -25%;
-    z-index: -1;
-    pointer-events: none;
-    will-change: transform;
-  }
-
-  body::before {
-    background:
-      radial-gradient(42rem 34rem at 22% 16%, oklch(0.82 0.14 168 / 0.42), transparent 66%),
-      radial-gradient(38rem 30rem at 80% 12%, oklch(0.86 0.1 200 / 0.34), transparent 62%);
-    animation: drift-a 38s ease-in-out infinite alternate;
-  }
-
-  body::after {
-    background:
-      radial-gradient(40rem 32rem at 76% 84%, oklch(0.88 0.12 85 / 0.34), transparent 62%),
-      radial-gradient(32rem 28rem at 14% 80%, oklch(0.84 0.09 240 / 0.3), transparent 60%);
-    animation: drift-b 46s ease-in-out infinite alternate;
-  }
-
-  .dark body::before {
-    background:
-      radial-gradient(42rem 34rem at 22% 16%, oklch(0.62 0.13 170 / 0.38), transparent 66%),
-      radial-gradient(38rem 30rem at 80% 12%, oklch(0.62 0.1 205 / 0.24), transparent 62%);
-  }
-
-  .dark body::after {
-    background:
-      radial-gradient(40rem 32rem at 76% 84%, oklch(0.7 0.13 85 / 0.2), transparent 62%),
-      radial-gradient(32rem 28rem at 14% 80%, oklch(0.6 0.1 245 / 0.26), transparent 60%);
+    font-weight: 800;
+    letter-spacing: -0.02em;
   }
 
   /* One focus treatment everywhere, always visible. */
@@ -182,6 +226,7 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Reduced motion keeps fades (they aid comprehension) but removes travel. */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -196,103 +241,99 @@
 
 @layer components {
   /*
-   * One glass recipe, used by cards, the header, the sidebar and dialogs.
-   * backdrop-filter is progressively enhanced: browsers without it fall back
-   * to the opaque raised surface, which is why the fallback comes first.
+   * Solid panels. `panel` is a resting card; `panel-float` is anything that
+   * floats over the page (sheets, dialogs, the tab bar).
    *
    * Components layer, not utilities: a custom class in the utilities layer is
-   * emitted after Tailwind's own utilities at equal specificity, so
-   * `.glass-edge { position: relative }` silently beat `fixed` and dropped
-   * every dialog out of its overlay and down into the page flow.
+   * emitted after Tailwind's own utilities at equal specificity, which once
+   * made a `position: relative` here beat `fixed` and dropped every dialog
+   * out of its overlay. Panels set no position at all for that reason.
    */
-  .glass {
+  .panel {
     background-color: var(--color-surface-raised);
     border-color: var(--color-line);
-    box-shadow: var(--shadow-glass);
+    box-shadow: var(--shadow-card);
     transition:
       background-color 300ms ease,
-      border-color 300ms ease,
-      box-shadow 300ms ease;
+      border-color 300ms ease;
   }
 
-  .glass-strong {
+  .panel-float {
     background-color: var(--color-surface-raised);
     border-color: var(--color-line);
-    box-shadow: var(--shadow-glass-lg);
+    box-shadow: var(--shadow-float);
   }
 
-  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-    .glass {
-      background-color: var(--color-glass);
-      border-color: var(--color-glass-line);
-      -webkit-backdrop-filter: blur(16px) saturate(1.5);
-      backdrop-filter: blur(16px) saturate(1.5);
-    }
-
-    .glass-strong {
-      background-color: var(--color-glass-strong);
-      border-color: var(--color-glass-line);
-      -webkit-backdrop-filter: blur(24px) saturate(1.6);
-      backdrop-filter: blur(24px) saturate(1.6);
-    }
-  }
-
-  /* Hairline highlight along the top edge -- what makes a pane read as glass
-     rather than as a flat translucent box. */
-  .glass-edge {
-    position: relative;
-  }
-
-  .glass-edge::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    background: linear-gradient(to bottom, oklch(1 0 0 / 0.5), transparent 40%);
-    mask-image: linear-gradient(to bottom, black, transparent 40%);
-    opacity: 0.6;
-  }
-
-  .dark .glass-edge::after {
-    background: linear-gradient(to bottom, oklch(1 0 0 / 0.1), transparent 40%);
-  }
-
-  /* The mark's gradient, top-left mint to bottom-right deep teal. */
+  /* The mark's gradient: the brand tile behind the wave logo. */
   .brand-tile {
-    background: linear-gradient(135deg, oklch(0.78 0.15 165), oklch(0.46 0.1 175));
+    background: linear-gradient(135deg, oklch(0.74 0.16 158), oklch(0.46 0.11 165));
+  }
+
+  /*
+   * The Home header band. The wave (arus means current) is drawn by the
+   * component; this is just the colour and the glow behind it.
+   */
+  .band {
+    background:
+      radial-gradient(24rem 14rem at 88% 0%, color-mix(in oklch, var(--color-band-glow) 45%, transparent), transparent 70%),
+      linear-gradient(160deg, var(--color-band-from), var(--color-band-to));
+  }
+
+  /*
+   * Pressable: the shared "it heard you" feedback for tiles, cards and the
+   * tab bar. Buttons get the same from button.tsx.
+   */
+  .pressable {
+    transition: transform 140ms var(--ease-swift);
+  }
+  .pressable:active {
+    transform: scale(0.96);
+  }
+
+  /* Horizontal swipe rails (the insight cards). Snap to each card, no bar. */
+  .rail {
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .rail::-webkit-scrollbar {
+    display: none;
+  }
+  .rail > * {
+    scroll-snap-align: start;
   }
 
   /*
    * Dialogs. Radix sets data-state and waits for the closing animation before
-   * unmounting. The sheet rises on phones and pops in the centre from `sm`
-   * up; keyframes use `transform` only, so they compose with the `translate`
-   * property Tailwind's centring utilities set.
+   * unmounting. The sheet rises on phones on the iOS drawer curve and pops in
+   * the centre from `sm` up; exits are faster than entrances. Keyframes use
+   * `transform` only, so they compose with the `translate` property
+   * Tailwind's centring utilities set.
    */
   .dialog-overlay[data-state='open'] {
     animation: fade-in 220ms ease-out;
   }
   .dialog-overlay[data-state='closed'] {
-    animation: fade-out 180ms ease-in forwards;
+    animation: fade-out 180ms ease-out forwards;
   }
   .dialog-pop[data-state='open'] {
-    animation: pop-in 280ms var(--ease-out-back);
+    animation: pop-in 240ms var(--ease-swift);
   }
   .dialog-pop[data-state='closed'] {
-    animation: pop-out 160ms ease-in forwards;
+    animation: pop-out 150ms ease-out forwards;
   }
   .dialog-sheet[data-state='open'] {
-    animation: sheet-up 420ms var(--ease-swift);
+    animation: sheet-up 420ms var(--ease-drawer);
   }
   .dialog-sheet[data-state='closed'] {
-    animation: sheet-down 220ms ease-in forwards;
+    animation: sheet-down 220ms var(--ease-drawer) forwards;
   }
   @media (min-width: 40rem) {
     .dialog-sheet[data-state='open'] {
-      animation: pop-in 280ms var(--ease-out-back);
+      animation: pop-in 240ms var(--ease-swift);
     }
     .dialog-sheet[data-state='closed'] {
-      animation: pop-out 160ms ease-in forwards;
+      animation: pop-out 150ms ease-out forwards;
     }
   }
 
@@ -327,16 +368,6 @@
   }
 }
 
-@keyframes drift-a {
-  to {
-    transform: translate(6%, 5%) rotate(8deg);
-  }
-}
-@keyframes drift-b {
-  to {
-    transform: translate(-6%, -4%) rotate(-6deg);
-  }
-}
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -350,13 +381,13 @@
 @keyframes pop-in {
   from {
     opacity: 0;
-    transform: scale(0.92);
+    transform: scale(0.95);
   }
 }
 @keyframes pop-out {
   to {
     opacity: 0;
-    transform: scale(0.96);
+    transform: scale(0.97);
   }
 }
 @keyframes sheet-up {
@@ -384,5 +415,8 @@
      utility on purpose: it has to win over the `p-4` on the same element. */
   .pb-safe {
     padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+  .pt-safe {
+    padding-top: env(safe-area-inset-top);
   }
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import {
+  Link,
   Outlet,
   createRootRoute,
   createRoute,
@@ -9,8 +10,11 @@ import {
 import { AppShell } from '@/app/AppShell'
 import { MonthProvider } from '@/app/month'
 import { AccountsPage } from '@/features/accounts/AccountsPage'
+import { Button } from '@/components/ui/button'
 import {
   AccessErrorScreen,
+  AuthPanel,
+  AuthShell,
   EmailNotVerifiedScreen,
   LoadingScreen,
   NotConfiguredScreen,
@@ -97,16 +101,15 @@ export const router = createRouter({
 
 function NotFound() {
   return (
-    <div className="p-10 text-center">
-      <h1 className="text-ink text-lg font-semibold">Page not found</h1>
-      <p className="text-ink-soft mt-1 text-sm">
-        That address does not exist in Arus.{' '}
-        <a className="text-accent underline" href="/">
-          Go to the dashboard
-        </a>
-        .
-      </p>
-    </div>
+    <AuthShell>
+      <AuthPanel>
+        <h1 className="text-ink text-2xl leading-tight">Page not found</h1>
+        <p className="text-ink-soft mt-2 text-sm">That address does not exist in Arus.</p>
+        <Button variant="primary" className="mt-5" asChild>
+          <Link to="/">Go to Home</Link>
+        </Button>
+      </AuthPanel>
+    </AuthShell>
   )
 }
 

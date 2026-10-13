@@ -10,7 +10,7 @@ import { ConfirmDialog } from '@/components/ui/dialog'
 import { Badge, EmptyState, ErrorState, ListSkeleton, ProgressBar } from '@/components/ui/feedback'
 import { AmountInput, Field } from '@/components/ui/field'
 import { TransactionRow } from '@/features/transactions/TransactionsPage'
-import type { Transaction } from '@/types/database'
+import type { Category, Transaction } from '@/types/database'
 
 describe('ConfirmDialog', () => {
   function Harness({ onConfirm }: { onConfirm: () => void }) {
@@ -210,20 +210,20 @@ describe('ThemeProvider', () => {
 
     function Toggle() {
       const { setTheme } = useTheme()
-      return <button onClick={() => setTheme('light')}>Light</button>
+      return <button onClick={() => setTheme('dark')}>Dark</button>
     }
     render(
       <ThemeProvider>
         <Toggle />
       </ThemeProvider>,
     )
-    // Dark by default, even with no OS preference for it.
-    expect(document.documentElement.classList.contains('dark')).toBe(true)
-    expect(meta.content).toBe('#0f1f1d')
-
-    await user.click(screen.getByRole('button', { name: 'Light' }))
+    // With no choice made it follows the OS, which the test setup reports as light.
     expect(document.documentElement.classList.contains('dark')).toBe(false)
-    expect(meta.content).toBe('#f4faf8')
+    expect(meta.content).toBe('#f2f7f4')
+
+    await user.click(screen.getByRole('button', { name: 'Dark' }))
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
+    expect(meta.content).toBe('#08100d')
     meta.remove()
   })
 })
@@ -247,7 +247,7 @@ describe('TransactionRow', () => {
       <TransactionRow
         tx={tx}
         accountName={new Map([['a1', 'Cash']])}
-        categoryName={new Map([['c1', 'Food']])}
+        categories={new Map([['c1', { id: 'c1', name: 'Food', kind: 'expense', icon: 'utensils', color: null } as Category]])}
         canWrite={canWrite}
         {...handlers}
       />,

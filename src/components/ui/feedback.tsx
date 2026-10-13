@@ -18,10 +18,11 @@ const ROW_WIDTHS = ['w-2/5', 'w-1/3', 'w-1/2', 'w-[30%]']
 export function ListSkeleton({ rows = 4, lead = true }: { rows?: number; lead?: boolean }) {
   return (
     <div className="divide-line divide-y" role="status" aria-label="Loading">
+      <span className="sr-only">Loading</span>
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex items-center gap-3 py-3">
-          {/* Matches the size-9 rounded-lg icon tile the real rows lead with. */}
-          {lead ? <Skeleton className="size-9 shrink-0 rounded-lg" /> : null}
+          {/* Matches the size-11 icon tile the real rows lead with. */}
+          {lead ? <Skeleton className="rounded-tile size-11 shrink-0" /> : null}
           <div className="min-w-0 flex-1 space-y-2">
             <Skeleton className={cn('h-3.5', ROW_WIDTHS[i % ROW_WIDTHS.length])} />
             <Skeleton className="h-3 w-1/5" />
@@ -29,7 +30,6 @@ export function ListSkeleton({ rows = 4, lead = true }: { rows?: number; lead?: 
           <Skeleton className="h-3.5 w-16 shrink-0 sm:w-24" />
         </div>
       ))}
-      <span className="sr-only">Loading</span>
     </div>
   )
 }
@@ -46,13 +46,13 @@ export function EmptyState({
   action?: ReactNode
 }) {
   return (
-    <div className="border-line flex flex-col items-center rounded-card border border-dashed px-6 py-12 text-center">
-      <span className="bg-surface-sunken text-ink-faint rounded-full p-3">
-        <Icon className="size-5" aria-hidden />
+    <div className="flex flex-col items-center px-6 py-10 text-center">
+      <span className="bg-accent-soft text-accent-ink grid size-16 rotate-[-6deg] place-items-center rounded-[1.25rem]">
+        <Icon className="size-7" aria-hidden />
       </span>
-      <h3 className="text-ink mt-3 text-sm font-semibold">{title}</h3>
+      <h3 className="text-ink mt-4 text-base font-bold">{title}</h3>
       <p className="text-ink-soft mt-1 max-w-sm text-sm">{body}</p>
-      {action ? <div className="mt-4">{action}</div> : null}
+      {action ? <div className="mt-5">{action}</div> : null}
     </div>
   )
 }
@@ -70,10 +70,10 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="border-expense/40 bg-expense-soft rounded-card border px-4 py-5 text-center"
+      className="border-expense/30 bg-expense-soft rounded-card border px-4 py-5 text-center"
     >
       <AlertTriangle className="text-expense mx-auto size-5" aria-hidden />
-      <h3 className="text-ink mt-2 text-sm font-semibold">{title}</h3>
+      <h3 className="text-ink mt-2 text-sm font-bold">{title}</h3>
       <p className="text-ink-soft mt-1 text-sm">{message}</p>
       {onRetry ? (
         <Button variant="secondary" size="sm" className="mt-3" onClick={onRetry}>
@@ -100,7 +100,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
+        'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold',
         tones[tone],
         className,
       )}
@@ -131,9 +131,12 @@ export function ProgressBar({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-label={label}
-      className="bg-surface-sunken h-2 w-full overflow-hidden rounded-full"
+      className="bg-surface-sunken h-2.5 w-full overflow-hidden rounded-full"
     >
-      <div className={cn('h-full rounded-full transition-[width]', fills[tone])} style={{ width: `${clamped}%` }} />
+      <div
+        className={cn('h-full rounded-full transition-[width] duration-500 ease-swift', fills[tone])}
+        style={{ width: `${clamped}%` }}
+      />
     </div>
   )
 }
