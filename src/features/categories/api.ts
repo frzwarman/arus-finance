@@ -26,7 +26,7 @@ export function useCategories(workspaceId: string, opts?: { includeArchived?: bo
 export function useCreateCategory(workspaceId: string, userId: string) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: async (input: { name: string; kind: CategoryKind; color?: string | null }) => {
+    mutationFn: async (input: { name: string; kind: CategoryKind; icon?: string; color?: string | null }) => {
       const { data, error } = await supabase
         .from('categories')
         .insert({ ...input, workspace_id: workspaceId, created_by: userId })
@@ -52,6 +52,7 @@ export function useUpdateCategory(workspaceId: string) {
       id: string
       updatedAt: string
       name?: string
+      icon?: string
       color?: string | null
       archived_at?: string | null
     }) => {

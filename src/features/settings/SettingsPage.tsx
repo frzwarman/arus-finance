@@ -85,162 +85,169 @@ export function SettingsPage() {
   ]
 
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className="space-y-4">
       <PageHeader title="Settings" />
 
-      <Card>
-        <CardBody className="pt-4 sm:pt-5">
-          {profile.isPending ? (
-            <div className="flex items-center gap-4">
-              <Skeleton className="size-[5.375rem] shrink-0 rounded-full" />
-              <div className="min-w-0 flex-1 space-y-2.5">
-                <Skeleton className="h-5 w-36" />
-                <Skeleton className="h-3.5 w-48 max-w-full" />
-              </div>
-            </div>
-          ) : null}
-          {profile.error ? (
-            <ErrorState
-              message={messageFor(profile.error)}
-              onRetry={() => void profile.refetch()}
-            />
-          ) : null}
-          {row ? (
-            <>
-              <div className="flex items-center gap-4">
-                {/* Jade ring around the photo: the profile-page look. */}
-                <span className="brand-tile shrink-0 rounded-full p-[3px]">
-                  <Avatar
-                    src={row.avatar_url}
-                    name={row.display_name}
-                    email={email}
-                    className="border-surface-raised size-20 border-[3px] text-2xl font-extrabold"
-                  />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-ink text-xl leading-tight font-extrabold break-words">
-                    {name ?? email}
-                  </h2>
-                  {name ? <p className="text-ink-soft mt-0.5 text-sm break-words">{email}</p> : null}
-                  <div className="mt-3 flex items-center gap-1">
-                    <Button variant="secondary" size="sm" onClick={() => fileRef.current?.click()}>
-                      <Camera aria-hidden />
-                      Photo
-                    </Button>
-                    {row.avatar_url ? (
-                      <Button
-                        variant="ghost"
-                        size="iconSm"
-                        aria-label="Remove photo"
-                        onClick={() => {
-                          setPhotoError(null)
-                          update.mutate(
-                            { avatarUrl: null, updatedAt: row.updated_at },
-                            {
-                              onSuccess: () => toast.success('Photo removed'),
-                              onError: (err) => setPhotoError(messageFor(err)),
-                            },
-                          )
-                        }}
-                      >
-                        <Trash2 aria-hidden />
-                      </Button>
-                    ) : null}
+      {/* Phones: one column. Desktop: two, each stacking on its own, so a tall card
+          never leaves a hole beside a short one. */}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="space-y-4">
+          <Card>
+            <CardBody className="pt-4 sm:pt-5">
+              {profile.isPending ? (
+                <div className="flex items-center gap-4">
+                  <Skeleton className="size-[5.375rem] shrink-0 rounded-full" />
+                  <div className="min-w-0 flex-1 space-y-2.5">
+                    <Skeleton className="h-5 w-36" />
+                    <Skeleton className="h-3.5 w-48 max-w-full" />
                   </div>
                 </div>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  aria-label="Profile photo"
-                  className="sr-only"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0]
-                    event.target.value = ''
-                    if (!file) return
-                    setPhotoError(null)
-                    void fileToAvatarDataUrl(file)
-                      .then((avatarUrl) =>
-                        update.mutateAsync({
-                          avatarUrl,
-                          updatedAt: row.updated_at,
-                        }),
-                      )
-                      .then(() => toast.success('Photo updated'))
-                      .catch((err) => setPhotoError(messageFor(err)))
-                  }}
-                />
-              </div>
-              {photoError ? (
-                <p role="alert" className="text-expense mt-3 text-xs font-medium">
-                  {photoError}
-                </p>
               ) : null}
-
-              <form
-                className="border-line mt-4 flex items-end gap-2 border-t pt-4"
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  const field = new FormData(event.currentTarget).get('display_name')
-                  const trimmed = String(field ?? '').trim()
-                  if (trimmed.length > 80) return setError('Keep this under 80 characters')
-                  setError(null)
-                  update.mutate(
-                    { displayName: trimmed || null, updatedAt: row.updated_at },
-                    {
-                      onSuccess: () => toast.success('Profile saved'),
-                      onError: (err) => setError(messageFor(err)),
-                    },
-                  )
-                }}
-              >
-                <Field label="Display name" error={error ?? undefined} className="min-w-0 flex-1">
-                  {(props) => (
-                    <Input
-                      {...props}
-                      name="display_name"
-                      key={row.id}
-                      defaultValue={row.display_name ?? ''}
-                      maxLength={80}
-                      autoComplete="name"
+              {profile.error ? (
+                <ErrorState
+                  message={messageFor(profile.error)}
+                  onRetry={() => void profile.refetch()}
+                />
+              ) : null}
+              {row ? (
+                <>
+                  <div className="flex items-center gap-4">
+                    {/* Jade ring around the photo: the profile-page look. */}
+                    <span className="brand-tile shrink-0 rounded-full p-[3px]">
+                      <Avatar
+                        src={row.avatar_url}
+                        name={row.display_name}
+                        email={email}
+                        className="border-surface-raised size-20 border-[3px] text-2xl font-extrabold"
+                      />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h2 className="text-ink text-xl leading-tight font-extrabold break-words">
+                        {name ?? email}
+                      </h2>
+                      {name ? <p className="text-ink-soft mt-0.5 text-sm break-words">{email}</p> : null}
+                      <div className="mt-3 flex items-center gap-1">
+                        <Button variant="secondary" size="sm" onClick={() => fileRef.current?.click()}>
+                          <Camera aria-hidden />
+                          Photo
+                        </Button>
+                        {row.avatar_url ? (
+                          <Button
+                            variant="ghost"
+                            size="iconSm"
+                            aria-label="Remove photo"
+                            onClick={() => {
+                              setPhotoError(null)
+                              update.mutate(
+                                { avatarUrl: null, updatedAt: row.updated_at },
+                                {
+                                  onSuccess: () => toast.success('Photo removed'),
+                                  onError: (err) => setPhotoError(messageFor(err)),
+                                },
+                              )
+                            }}
+                          >
+                            <Trash2 aria-hidden />
+                          </Button>
+                        ) : null}
+                      </div>
+                    </div>
+                    <input
+                      ref={fileRef}
+                      type="file"
+                      accept="image/*"
+                      aria-label="Profile photo"
+                      className="sr-only"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0]
+                        event.target.value = ''
+                        if (!file) return
+                        setPhotoError(null)
+                        void fileToAvatarDataUrl(file)
+                          .then((avatarUrl) =>
+                            update.mutateAsync({
+                              avatarUrl,
+                              updatedAt: row.updated_at,
+                            }),
+                          )
+                          .then(() => toast.success('Photo updated'))
+                          .catch((err) => setPhotoError(messageFor(err)))
+                      }}
                     />
-                  )}
-                </Field>
-                <Button type="submit" variant="primary" loading={update.isPending}>
-                  Save
-                </Button>
-              </form>
-            </>
-          ) : null}
-        </CardBody>
-      </Card>
+                  </div>
+                  {photoError ? (
+                    <p role="alert" className="text-expense mt-3 text-xs font-medium">
+                      {photoError}
+                    </p>
+                  ) : null}
 
-      <Card>
-        <ul className="divide-line divide-y p-2">
-          {menu.map((item) => (
-            <MenuRow key={item.to} {...item} />
-          ))}
-        </ul>
-      </Card>
+                  <form
+                    className="border-line mt-4 flex items-end gap-2 border-t pt-4"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      const field = new FormData(event.currentTarget).get('display_name')
+                      const trimmed = String(field ?? '').trim()
+                      if (trimmed.length > 80) return setError('Keep this under 80 characters')
+                      setError(null)
+                      update.mutate(
+                        { displayName: trimmed || null, updatedAt: row.updated_at },
+                        {
+                          onSuccess: () => toast.success('Profile saved'),
+                          onError: (err) => setError(messageFor(err)),
+                        },
+                      )
+                    }}
+                  >
+                    <Field label="Display name" error={error ?? undefined} className="min-w-0 flex-1">
+                      {(props) => (
+                        <Input
+                          {...props}
+                          name="display_name"
+                          key={row.id}
+                          defaultValue={row.display_name ?? ''}
+                          maxLength={80}
+                          autoComplete="name"
+                        />
+                      )}
+                    </Field>
+                    <Button type="submit" variant="primary" loading={update.isPending}>
+                      Save
+                    </Button>
+                  </form>
+                </>
+              ) : null}
+            </CardBody>
+          </Card>
 
-      <Card>
-        <CardHeader className="pb-3">
-          <div>
-            <CardTitle>Appearance</CardTitle>
-            <CardDescription>Applies on this device only.</CardDescription>
-          </div>
-        </CardHeader>
-        <CardBody>
-          <ChipGroup
-            label="Theme"
-            value={theme}
-            options={THEMES}
-            onChange={setTheme}
-          />
-        </CardBody>
-      </Card>
+          <Card>
+            <ul className="divide-line divide-y p-2">
+              {menu.map((item) => (
+                <MenuRow key={item.to} {...item} />
+              ))}
+            </ul>
+          </Card>
+        </div>
+        <div className="space-y-4">
+          <Card>
+            <CardHeader className="pb-3">
+              <div>
+                <CardTitle>Appearance</CardTitle>
+                <CardDescription>Applies on this device only.</CardDescription>
+              </div>
+            </CardHeader>
+            <CardBody>
+              <ChipGroup
+                label="Theme"
+                value={theme}
+                options={THEMES}
+                onChange={setTheme}
+              />
+            </CardBody>
+          </Card>
 
-      {active && canWrite ? <QuickAddCard workspaceId={active.id} /> : null}
+          {active && canWrite ? <QuickAddCard workspaceId={active.id} /> : null}
+        </div>
+      </div>
 
       <div className="pt-2">
         <button

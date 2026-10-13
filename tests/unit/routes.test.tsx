@@ -5,7 +5,7 @@
  */
 import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createMemoryHistory, createRouter } from '@tanstack/react-router'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createQueryClient } from '@/app/query'
@@ -19,14 +19,19 @@ const EMAIL = 'demo@example.com'
 const backend = vi.hoisted(() => ({
   tables: {} as Record<string, Record<string, unknown>[]>,
   rpc: {} as Record<string, unknown>,
+  /** Every insert/update the screens send, so a test can check the payload. */
+  writes: [] as { table: string; op: string; payload: unknown }[],
 }))
 
 vi.mock('@/lib/supabase', () => {
   /** Any PostgREST chain resolves to the fixture rows for its table. */
-  function chain(rows: Record<string, unknown>[]) {
+  function chain(rows: Record<string, unknown>[], table: string) {
     const result = { data: rows, error: null, count: rows.length, status: 200 }
     const proxy: unknown = new Proxy(() => {}, {
       get(_target, prop) {
+        if (prop === 'insert' || prop === 'update') {
+          return (payload: unknown) => (backend.writes.push({ table, op: prop, payload }), proxy)
+        }
         if (prop === 'then') {
           return (ok: (v: unknown) => unknown, fail?: (e: unknown) => unknown) =>
             Promise.resolve(result).then(ok, fail)
@@ -49,7 +54,7 @@ vi.mock('@/lib/supabase', () => {
     isConfigured: true,
     redirectTarget: (path = '/') => `http://localhost${path}`,
     supabase: {
-      from: (table: string) => chain(backend.tables[table] ?? []),
+      from: (table: string) => chain(backend.tables[table] ?? [], table),
       rpc: (name: string) => Promise.resolve({ data: backend.rpc[name] ?? null, error: null }),
       auth: {
         getSession: () => Promise.resolve({ data: { session }, error: null }),
@@ -170,6 +175,7 @@ function renderAt(path: string) {
 
 beforeEach(() => {
   fixtures()
+  backend.writes = []
   localStorage.clear()
 })
 
@@ -219,6 +225,33 @@ describe('every route renders for an approved member', () => {
   it('workspaces lists the member', async () => {
     renderAt('/settings/workspaces')
     expect(await screen.findAllByText(EMAIL)).not.toHaveLength(0)
+  })
+})
+
+describe('categories', () => {
+  it('builds a new category from separate icon and colour pickers, with a live preview', async () => {
+    const user = userEvent.setup()
+    renderAt('/settings/categories')
+    await user.click(await screen.findByRole('button', { name: 'New category' }))
+    const dialog = await screen.findByRole('dialog', { name: 'New category' })
+
+    await user.type(within(dialog).getByLabelText(/^Name/), 'Ngopi')
+    await user.click(within(dialog).getByRole('button', { name: 'Coffee' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Brown' }))
+
+    const preview = within(dialog).getByRole('figure', { name: 'Preview' })
+    expect(within(preview).getByText('Ngopi')).toBeInTheDocument()
+    expect(preview.querySelector('.lucide-coffee')).not.toBeNull()
+    expect(preview.querySelector('[style*="#a16207"]')).not.toBeNull()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Create category' }))
+    await waitFor(() =>
+      expect(backend.writes).toContainEqual({
+        table: 'categories',
+        op: 'insert',
+        payload: expect.objectContaining({ name: 'Ngopi', kind: 'expense', icon: 'coffee', color: '#a16207' }),
+      }),
+    )
   })
 })
 

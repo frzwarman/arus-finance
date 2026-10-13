@@ -1,36 +1,22 @@
-import {
-  Banknote,
-  Bus,
-  CirclePlus,
-  Clapperboard,
-  Coins,
-  Ellipsis,
-  GraduationCap,
-  HeartPulse,
-  Laptop,
-  Receipt,
-  ShoppingBag,
-  Tag,
-  Utensils,
-  type LucideIcon,
-} from 'lucide-react'
+import { Coins, Tag, type LucideIcon } from 'lucide-react'
 import type { PopTone } from '@/components/ui/tile'
 import type { CategoryKind } from '@/types/database'
+import { CATEGORY_ICONS } from './icons'
 
-/** The icon names the default categories are seeded with (rpc.sql). */
-const SEEDED: Record<string, [LucideIcon, PopTone]> = {
-  banknote: [Banknote, 'mint'],
-  laptop: [Laptop, 'ocean'],
-  'circle-plus': [CirclePlus, 'sun'],
-  utensils: [Utensils, 'tangerine'],
-  bus: [Bus, 'sky'],
-  'shopping-bag': [ShoppingBag, 'bubblegum'],
-  receipt: [Receipt, 'grape'],
-  'heart-pulse': [HeartPulse, 'coral'],
-  'graduation-cap': [GraduationCap, 'ocean'],
-  clapperboard: [Clapperboard, 'grape'],
-  ellipsis: [Ellipsis, 'slate'],
-}
+/** The default categories' tones (rpc.sql seeds them with these icons). */
+const SEEDED_TONES = new Map<string, PopTone>([
+  ['banknote', 'mint'],
+  ['laptop', 'ocean'],
+  ['circle-plus', 'sun'],
+  ['utensils', 'tangerine'],
+  ['bus', 'sky'],
+  ['shopping-bag', 'bubblegum'],
+  ['receipt', 'grape'],
+  ['heart-pulse', 'coral'],
+  ['graduation-cap', 'ocean'],
+  ['clapperboard', 'grape'],
+  ['ellipsis', 'slate'],
+])
 
 const ROTATION: PopTone[] = ['mint', 'sky', 'sun', 'coral', 'grape', 'bubblegum', 'tangerine', 'ocean']
 
@@ -44,19 +30,19 @@ function hash(text: string): number {
 type CategoryLike = { name: string; kind: CategoryKind; icon: string | null; color: string | null }
 
 /**
- * How a category is drawn: its seeded icon and tone if it has one, otherwise
- * a kind icon and a stable tone from its name. A colour the person picked
- * always wins over the tone.
+ * How a category is drawn: its chosen icon (else its kind's), a seeded tone or
+ * a stable one from its name, and a colour the person picked, which always
+ * wins over the tone.
  */
 export function categoryVisual(category: CategoryLike): {
   icon: LucideIcon
   tone: PopTone
   color: string | null
 } {
-  const seeded = category.icon ? SEEDED[category.icon] : undefined
+  const key = category.icon ?? ''
   return {
-    icon: seeded?.[0] ?? (category.kind === 'income' ? Coins : Tag),
-    tone: seeded?.[1] ?? ROTATION[hash(category.name) % ROTATION.length]!,
+    icon: CATEGORY_ICONS.get(key) ?? (category.kind === 'income' ? Coins : Tag),
+    tone: SEEDED_TONES.get(key) ?? ROTATION[hash(category.name) % ROTATION.length]!,
     color: category.color,
   }
 }

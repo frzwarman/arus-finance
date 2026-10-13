@@ -1,4 +1,4 @@
-import { Bus, Coins, Tag } from 'lucide-react'
+import { Bus, Coffee, Coins, Tag } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
 import { categoryVisual } from '@/features/categories/visual'
 
@@ -19,6 +19,15 @@ describe('categoryVisual', () => {
     expect(tone('Ngopi')).toBe(tone('Ngopi'))
     const tones = new Set(['Ngopi', 'Laundry', 'Pets', 'Gifts', 'Rent', 'Gym'].map(tone))
     expect(tones.size).toBeGreaterThan(2)
+  })
+
+  it('draws any icon from the picker, while "tag" stays the kind default', () => {
+    expect(categoryVisual({ ...base, icon: 'coffee' }).icon).toBe(Coffee)
+    expect(categoryVisual({ ...base, kind: 'income', icon: 'tag' }).icon).toBe(Coins)
+  })
+
+  it('ignores icon names that only exist on plain objects', () => {
+    expect(categoryVisual({ ...base, icon: 'constructor' }).icon).toBe(Tag)
   })
 
   it('keeps a colour the person chose', () => {

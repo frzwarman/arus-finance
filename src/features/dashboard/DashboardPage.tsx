@@ -1,10 +1,12 @@
+import { Link } from '@tanstack/react-router'
 import { animate, useReducedMotion } from 'motion/react'
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, Eye, EyeOff } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useAddTransaction } from '@/app/add'
 import { MonthSelector, WorkspaceMenu } from '@/app/AppShell'
 import { useMonth } from '@/app/month'
 import { WaveMark } from '@/components/wave-mark'
+import { Avatar } from '@/components/ui/avatar'
 import { Waves } from '@/components/waves'
 import { ErrorState, Skeleton } from '@/components/ui/feedback'
 import { IconTile } from '@/components/ui/tile'
@@ -37,6 +39,9 @@ import {
 import { Onboarding } from './Onboarding'
 
 const HIDE_KEY = 'arus.hideAmounts'
+
+/** Big, but under the wave mark's 112 x 70; the stored picture is 128px, so it stays sharp. */
+const AVATAR = 'size-16 text-xl font-extrabold ring-[3px] ring-white/85'
 
 export function DashboardPage() {
   const { active, canWrite } = useWorkspace()
@@ -104,7 +109,11 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <HomeBand firstName={firstName} workspaceName={active?.name ?? ''} />
+      <HomeBand
+        firstName={firstName}
+        workspaceName={active?.name ?? ''}
+        avatar={<Avatar src={profile.data?.avatar_url} name={profile.data?.display_name} email={email} className={AVATAR} />}
+      />
 
       <WalletCard
         balance={accounts.isPending ? undefined : netWorth}
@@ -149,27 +158,44 @@ export function DashboardPage() {
 
 /**
  * The jade header. On phones it bleeds to the screen edges and the wallet card
- * rides up over its bottom edge, the way a super-app home opens.
+ * rides up over its bottom edge, the way a super-app home opens. Your picture
+ * sits over the wave mark, a little smaller than it, and opens Settings.
  */
-function HomeBand({ firstName, workspaceName }: { firstName: string; workspaceName: string }) {
+function HomeBand({
+  firstName,
+  workspaceName,
+  avatar,
+}: {
+  firstName: string
+  workspaceName: string
+  avatar: ReactNode
+}) {
   return (
     <section className="band relative -mx-4 -mt-4 overflow-hidden rounded-b-[2rem] px-5 pt-6 pb-24 sm:-mx-6 sm:px-7 lg:mx-0 lg:mt-0 lg:rounded-card lg:pb-24">
       <Waves />
-      <div className="relative max-w-[70%]">
-        <p className="text-sm font-semibold text-white/85">Hi, {firstName}</p>
-        <h1 className="mt-0.5 text-[1.75rem] leading-tight text-white">
-          <WorkspaceMenu>
-            <button type="button" className="pressable -ml-1 inline-flex items-center gap-1 rounded-full px-1 text-left">
-              <span className="truncate">{workspaceName}</span>
-              <ChevronDown className="size-5 shrink-0 opacity-80" strokeWidth={2.6} aria-hidden />
-            </button>
-          </WorkspaceMenu>
-        </h1>
-        <div className="mt-2 -ml-2 lg:hidden">
-          <MonthSelector onBand />
+      <div className="relative flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-white/85">Hi, {firstName}</p>
+          <h1 className="mt-0.5 text-[1.75rem] leading-tight text-white">
+            <WorkspaceMenu>
+              <button type="button" className="pressable -ml-1 inline-flex items-center gap-1 rounded-full px-1 text-left">
+                <span className="truncate">{workspaceName}</span>
+                <ChevronDown className="size-5 shrink-0 opacity-80" strokeWidth={2.6} aria-hidden />
+              </button>
+            </WorkspaceMenu>
+          </h1>
+          <div className="mt-2 -ml-2 lg:hidden">
+            <MonthSelector onBand />
+          </div>
+        </div>
+        <div className="flex shrink-0 flex-col items-center gap-1.5">
+          <Link to="/settings" aria-label="Profile and settings" className="pressable rounded-full">
+            {avatar}
+          </Link>
+          {/* The lines sit mid-box; the negative margin tucks its empty lower edge in. */}
+          <WaveMark onBand className="-mb-4 w-28" />
         </div>
       </div>
-      <WaveMark onBand className="absolute top-8 right-4 w-28 sm:right-8 sm:w-36" />
     </section>
   )
 }
