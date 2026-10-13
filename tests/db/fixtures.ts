@@ -1,12 +1,12 @@
-import { asOperator, asUser, createDb, createUser, type Actor, type Db } from './harness'
+import { asUser, createDb, createUser, type Actor, type Db } from './harness'
 
 export type World = {
   db: Db
-  alice: Actor // approved; owner of shared workspace
-  bob: Actor // approved; editor in shared workspace
-  vera: Actor // approved; viewer in shared workspace
+  alice: Actor // owner of shared workspace
+  bob: Actor // editor in shared workspace
+  vera: Actor // viewer in shared workspace
   dana: Actor // was an editor, then removed
-  carol: Actor // signed in, never invited
+  carol: Actor // signed in, never invited: only her own personal workspace
   personalA: string
   personalB: string
   shared: string
@@ -34,13 +34,8 @@ export async function buildWorld(): Promise<World> {
   const dana = await mk('dana@example.test')
   const carol = await mk('carol@example.test')
 
-  // The operator allowlists only Alice and Bob. Everyone else must arrive
-  // through an invitation -- or not at all.
-  await asOperator(db, (d) =>
-    d.exec(`insert into public.approved_emails (email) values
-      ('alice@example.test'), ('bob@example.test');`),
-  )
-
+  // Sign-up is open: every verified sign-in gets a personal workspace. Shared
+  // workspaces are still reached only through an invitation.
   await asUser(db, alice, (d) => d.query('select public.bootstrap_me()'))
   await asUser(db, bob, (d) => d.query('select public.bootstrap_me()'))
   await asUser(db, carol, (d) => d.query('select public.bootstrap_me()'))

@@ -252,3 +252,23 @@ describe('invitation', () => {
     await waitFor(() => expect(screen.getByText('You are in')).toBeInTheDocument())
   })
 })
+
+describe('access gate', () => {
+  it('asks an unverified sign-in to verify instead of opening the app', async () => {
+    backend.rpc.bootstrap_me = { approved: false, email: EMAIL }
+    renderAt('/')
+    expect(
+      await screen.findByRole('heading', { name: 'Verify your email address' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
+  })
+
+  it('reports an error if an approved account has no workspace', async () => {
+    backend.tables.workspace_members = []
+    renderAt('/')
+    expect(
+      await screen.findByRole('heading', { name: 'Could not check your access' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('No workspace was found for your account.')).toBeInTheDocument()
+  })
+})

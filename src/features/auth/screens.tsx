@@ -51,8 +51,7 @@ export function SignInScreen({ next }: { next?: string }) {
         See where your money flows
       </h1>
       <p className="text-ink-soft mt-2 text-sm">
-        Arus is private. Signing in confirms who you are; access to a workspace is granted
-        separately by an owner.
+        Sign in to get your own private workspace. Shared workspaces are joined by invitation.
       </p>
 
       <Button
@@ -111,24 +110,24 @@ function GoogleMark() {
 }
 
 /**
- * Shown when a signed-in person is not on the allowlist and has no membership.
- * They can see nothing else: no workspace, no navigation, no financial data.
+ * Shown when bootstrap_me() reports approved:false, which now only happens when
+ * the sign-in carries no verified email. Nothing else is reachable from here.
  */
-export function AccessNotGrantedScreen() {
+export function EmailNotVerifiedScreen() {
   const { email, signOut, refetchAccess } = useSession()
   return (
     <Shell>
       <Mark />
       <div className="glass glass-edge rounded-card border p-6">
         <ShieldOff className="text-ink-faint size-6" aria-hidden />
-        <h1 className="text-ink mt-3 text-lg font-semibold">Access not granted</h1>
+        <h1 className="text-ink mt-3 text-lg font-semibold">Verify your email address</h1>
         <p className="text-ink-soft mt-2 text-sm">
           You are signed in as <span className="text-ink font-medium">{email}</span>, but this
-          address has not been given access to any workspace.
+          address has not been verified, so Arus cannot create your workspace.
         </p>
         <p className="text-ink-soft mt-2 text-sm">
-          If you were sent an invitation link, open that link while signed in with this address. An
-          invitation is only valid for the address it was issued to.
+          Verify the address with your sign-in provider, or sign out and continue with Google
+          instead, then check again.
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
           <Button variant="secondary" onClick={refetchAccess}>

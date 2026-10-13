@@ -51,13 +51,14 @@ export async function asUser<T>(
   db: Db,
   actor: Actor | null,
   fn: (db: Db) => Promise<T>,
+  userMetadata: Record<string, unknown> = { email_verified: true },
 ): Promise<T> {
   const claims = actor
     ? JSON.stringify({
         sub: actor.id,
         email: actor.email.toLowerCase(),
         role: 'authenticated',
-        user_metadata: { email_verified: true },
+        user_metadata: userMetadata,
       })
     : '{}'
 

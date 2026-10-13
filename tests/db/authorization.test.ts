@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { asUser, expectDenied, type Db } from './harness'
+import { asUser, createUser, expectDenied, type Actor, type Db } from './harness'
 import { addAccount, buildWorld, categoryId, type World } from './fixtures'
 
 /**
@@ -17,30 +17,61 @@ describe('database authorization', () => {
     db = w.db
   })
 
-  describe('approval gate', () => {
-    it('grants no workspace to someone who merely signed in', async () => {
+  describe('open sign-up', () => {
+    it('gives a signed-in stranger their own personal workspace and nothing else', async () => {
       const rows = await asUser(db, w.carol, async (d) =>
-        (await d.query(`select id from public.workspaces`)).rows,
+        (await d.query<{ id: string; kind: string; created_by: string }>(
+          `select id, kind, created_by from public.workspaces`,
+        )).rows,
       )
-      expect(rows).toHaveLength(0)
+      expect(rows).toHaveLength(1)
+      expect(rows[0]).toMatchObject({ kind: 'personal', created_by: w.carol.id })
+      expect(rows.map((r) => r.id)).not.toContain(w.personalA)
+      expect(rows.map((r) => r.id)).not.toContain(w.personalB)
+      expect(rows.map((r) => r.id)).not.toContain(w.shared)
     })
 
-    it('reports approved:false to an uninvited user', async () => {
+    it('reports approved:true to an uninvited verified user', async () => {
       const result = await asUser(db, w.carol, async (d) =>
         (await d.query<{ bootstrap_me: { approved: boolean } }>(
           `select public.bootstrap_me()`,
         )).rows[0]!.bootstrap_me,
       )
-      expect(result.approved).toBe(false)
+      expect(result.approved).toBe(true)
     })
 
-    it('refuses to let an unapproved user create a workspace', async () => {
-      const error = await expectDenied(() =>
-        asUser(db, w.carol, (d) =>
-          d.query(`select public.create_shared_workspace('Carol Co')`),
-        ),
+    it("still cannot read anyone else's data", async () => {
+      const account = await addAccount(db, w.alice, w.shared, 'Household Bank', 100_000)
+      const seen = await asUser(db, w.carol, async (d) => ({
+        accounts: (await d.query(`select id from public.accounts where id = $1`, [account])).rows,
+        transactions: (await d.query(
+          `select id from public.transactions where workspace_id = any($1::uuid[])`,
+          [[w.personalA, w.personalB, w.shared]],
+        )).rows,
+        categories: (await d.query(
+          `select id from public.categories where workspace_id = any($1::uuid[])`,
+          [[w.personalA, w.personalB, w.shared]],
+        )).rows,
+        members: (await d.query(
+          `select user_id from public.workspace_members where user_id <> $1`,
+          [w.carol.id],
+        )).rows,
+      }))
+      expect(seen).toEqual({ accounts: [], transactions: [], categories: [], members: [] })
+    })
+
+    it('lets a verified user open a shared workspace they alone own', async () => {
+      const id = await asUser(db, w.carol, async (d) =>
+        (await d.query<{ create_shared_workspace: string }>(
+          `select public.create_shared_workspace('Carol Co')`,
+        )).rows[0]!.create_shared_workspace,
       )
-      expect(error.message).toMatch(/Access not granted/i)
+      const members = await asUser(db, w.alice, async (d) =>
+        (await d.query(`select user_id from public.workspace_members where workspace_id = $1`, [
+          id,
+        ])).rows,
+      )
+      expect(members).toHaveLength(0)
     })
 
     it('gives approved users exactly one personal workspace', async () => {
@@ -48,6 +79,36 @@ describe('database authorization', () => {
         (await d.query(`select id from public.workspaces where kind = 'personal'`)).rows,
       )
       expect(rows).toHaveLength(1)
+    })
+  })
+
+  describe('unverified sign-in', () => {
+    let gina: Actor
+    const asUnverified = <T>(fn: (d: Db) => Promise<T>) =>
+      asUser(db, gina, fn, { email_verified: false })
+
+    beforeAll(async () => {
+      gina = { id: await createUser(db, 'gina@example.test'), email: 'gina@example.test' }
+    })
+
+    it('reports approved:false and creates no workspace', async () => {
+      const result = await asUnverified(async (d) =>
+        (await d.query<{ bootstrap_me: { approved: boolean } }>(
+          `select public.bootstrap_me()`,
+        )).rows[0]!.bootstrap_me,
+      )
+      expect(result.approved).toBe(false)
+      const rows = await asUnverified(async (d) =>
+        (await d.query(`select id from public.workspaces`)).rows,
+      )
+      expect(rows).toHaveLength(0)
+    })
+
+    it('refuses to let them create a shared workspace', async () => {
+      const error = await expectDenied(() =>
+        asUnverified((d) => d.query(`select public.create_shared_workspace('Gina Co')`)),
+      )
+      expect(error.message).toMatch(/Access not granted/i)
     })
   })
 

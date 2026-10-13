@@ -21,7 +21,7 @@ motion, and a layout that works from a 360px phone upwards.
 - [How it is built](#how-it-is-built)
 - [Setup](#setup)
 - [Google sign-in](#google-sign-in)
-- [First owner bootstrap](#first-owner-bootstrap)
+- [Sign-up](#sign-up)
 - [Inviting other people](#inviting-other-people)
 - [Running the tests](#running-the-tests)
 - [Deploy](#deploy)
@@ -156,35 +156,38 @@ npm run db:types     # supabase gen types typescript --local > src/types/databas
      `https://<your-domain>/**`. Without the wildcard, returning to
      `/invite/<token>` after sign-in fails.
 
-Sign-in only proves who someone is. It grants no access to any data.
+Sign-in proves who someone is and gives them their own empty personal
+workspace. It grants no access to anyone else's data.
 
 ---
 
-## First owner bootstrap
+## Sign-up
 
-There is no "first person to sign in becomes admin" rule — that is exactly the
-hole this design avoids. Access starts with a row that only an operator with
-database access can write:
+Sign-up is open. Anyone who signs in with a Google account whose email is
+verified gets their own workspace — there is no operator step:
+
+1. Sign in with Google.
+2. `bootstrap_me()` runs, sees the verified-email claim, and creates a personal
+   workspace with the default categories and the caller as its only owner.
+3. From there they can open shared workspaces of their own and invite people
+   into them.
+
+A stranger sees only what they own or were invited to: RLS scopes every row to
+workspace membership, so a new account starts with exactly one empty workspace.
+A sign-in without a verified email gets no workspace and a "Verify your email
+address" screen.
+
+`public.approved_emails` is still there as an operator override for an address
+that has no verified-email claim. It has RLS enabled and **zero policies**, so
+it is unreachable from the browser; write to it from the SQL editor:
 
 ```sql
--- Supabase dashboard -> SQL editor
 insert into public.approved_emails (email, note)
-values ('you@example.com', 'first owner');
+values ('someone@example.com', 'manual approval');
 ```
 
-`public.approved_emails` has RLS enabled and **zero policies**, so it is
-unreachable from the browser with any key the app ships. Then:
-
-1. Sign in with that Google account.
-2. `bootstrap_me()` runs, sees the allowlist row, and creates your personal
-   workspace with the default categories and you as its owner.
-
-Anyone signing in without an allowlist row and without an accepted invitation
-sees "Access not granted" and can reach nothing else.
-
-To grant access to more people you have two options: add another
-`approved_emails` row (gives them their own personal workspace), or invite them
-to a shared workspace from inside the app — no dashboard access required.
+Every account counts against the Supabase free tier: monthly active users,
+database size and egress. See [Free-tier limits](#free-tier-limits).
 
 ---
 
@@ -231,9 +234,9 @@ npm run e2e           # Playwright happy path (see below)
 
 `npm run test:rls` needs no Docker: it boots PGlite (Postgres compiled to
 WASM), applies a small shim for the Supabase-managed `auth` schema, then runs
-**the real migration files**, and exercises them as two allowlisted users with
+**the real migration files**, and exercises them as two signed-up users with
 separate personal workspaces, a shared workspace covering owner/editor/viewer,
-an uninvited signed-in user, and a removed ex-member. The assertions are made
+an uninvited signed-in user, an unverified sign-in, and a removed ex-member. The assertions are made
 through the same `authenticated` role and JWT claims PostgREST uses, so they
 describe production behaviour — including direct API requests that no UI
 control exposes.
@@ -297,7 +300,7 @@ local devDependency, so there is nothing to install globally.
 4. Note the `*.workers.dev` URL.
 5. Add that URL to Google's authorised JavaScript origins and to Supabase's
    Site URL / additional redirect URLs (see [Google sign-in](#google-sign-in)).
-6. Sign in as the bootstrapped owner and confirm the dashboard loads.
+6. Sign in with Google and confirm the dashboard loads.
 
 Deep links (`/transactions`, `/invite/<token>`) are served by
 `assets.not_found_handling: "single-page-application"` in `wrangler.jsonc`.
@@ -337,6 +340,12 @@ depending on any of them. The bundle is five files, which is nowhere near any
 per-deployment cap on either product.
 
 What this means in practice for a 2–10 person household:
+
+- Sign-up is open, so the limits are shared with **everyone** who signs in,
+  not just your household. Each new account adds a monthly active user and a
+  personal workspace with eleven categories; a burst of strangers eats into
+  the database and egress allowance the same way your own use does. Watch the
+  usage page if the URL is public.
 
 - A paused project is the failure you will actually hit. Sign in at least once
   a week, or the API starts refusing connections and the app shows a retryable

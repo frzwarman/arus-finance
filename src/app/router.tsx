@@ -11,7 +11,7 @@ import { MonthProvider } from '@/app/month'
 import { AccountsPage } from '@/features/accounts/AccountsPage'
 import {
   AccessErrorScreen,
-  AccessNotGrantedScreen,
+  EmailNotVerifiedScreen,
   LoadingScreen,
   NotConfiguredScreen,
   SignInScreen,
@@ -30,9 +30,9 @@ import { isConfigured } from '@/lib/supabase'
 const rootRoute = createRootRoute({ component: Outlet })
 
 /**
- * The access gate. Signing in on its own grants nothing: a session only gets
- * past this if `bootstrap_me()` reports that the database recognises the
- * address. The real enforcement is RLS; this just decides what to render.
+ * The access gate. A session gets past this once `bootstrap_me()` reports the
+ * address is approved (any verified email), which also creates the personal
+ * workspace. The real enforcement is RLS; this just decides what to render.
  */
 function Gate() {
   const { userId, approved, loading, error } = useSession()
@@ -42,10 +42,13 @@ function Gate() {
   if (loading) return <LoadingScreen label="Signing you in" />
   if (!userId) return <SignInScreen />
   if (error) return <AccessErrorScreen error={error} />
-  if (approved !== true) return <AccessNotGrantedScreen />
+  if (approved !== true) return <EmailNotVerifiedScreen />
   if (workspacesLoading) return <LoadingScreen label="Loading your workspaces" />
-  // Approved but no membership at all: the same dead end, same screen.
-  if (workspaces.length === 0) return <AccessNotGrantedScreen />
+  // An approved bootstrap always creates the personal workspace, so this is a
+  // fault, not a state a person can be in.
+  if (workspaces.length === 0) {
+    return <AccessErrorScreen error={new Error('No workspace was found for your account.')} />
+  }
 
   return (
     <MonthProvider>

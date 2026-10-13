@@ -28,26 +28,25 @@ const EMAIL = `e2e-${Date.now()}@example.test`
 const PASSWORD = 'e2e-password-not-a-secret'
 const STORAGE_KEY = 'arus.auth'
 
-/** Allowlists the address (the operator step) and returns a real session. */
+/**
+ * Creates a verified user and returns a real session. No operator step: sign-up
+ * is open, so bootstrap_me() gives any verified address a personal workspace.
+ */
 async function bootstrapSession() {
   const admin = createClient(URL_!, SERVICE!, { auth: { persistSession: false } })
   const { data: created, error: createError } = await admin.auth.admin.createUser({
     email: EMAIL,
     password: PASSWORD,
     email_confirm: true,
+    // Google sign-ins carry this claim; app.email_verified() reads it.
+    user_metadata: { email_verified: true },
   })
   if (createError) throw createError
-
-  // This is the documented bootstrap: an operator writes the allowlist row.
-  const { error: allowError } = await admin
-    .from('approved_emails')
-    .insert({ email: EMAIL, note: 'playwright' })
-  if (allowError) throw allowError
 
   const anon = createClient(URL_!, ANON!, { auth: { persistSession: false } })
   const { data, error } = await anon.auth.signInWithPassword({ email: EMAIL, password: PASSWORD })
   if (error || !data.session) throw error ?? new Error('No session')
-  return { session: data.session, userId: created.user.id, admin }
+  return { session: data.session, userId: created.user.id }
 }
 
 async function openApp(page: Page, session: unknown) {
@@ -59,7 +58,7 @@ async function openApp(page: Page, session: unknown) {
 }
 
 test('a new member can set up their money and read it back', async ({ page }) => {
-  const { session, admin } = await bootstrapSession()
+  const { session } = await bootstrapSession()
   await openApp(page, session)
 
   // --- signed in, and the personal workspace exists -------------------------
@@ -143,6 +142,4 @@ test('a new member can set up their money and read it back', async ({ page }) =>
   await page.getByRole('button', { name: 'Account menu' }).first().click()
   await page.getByRole('menuitemradio', { name: 'Dark' }).click()
   await expect(page.locator('html')).toHaveClass(/dark/)
-
-  await admin.from('approved_emails').delete().eq('email', EMAIL)
 })

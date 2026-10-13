@@ -113,8 +113,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const email = session?.user.email ?? null
 
   /**
-   * One call after sign-in: creates the profile row and, only for an
-   * allowlisted address, the personal workspace. The browser cannot grant
+   * One call after sign-in: creates the profile row and, for any verified
+   * address, the personal workspace. The browser cannot grant
    * itself access - this just reports whether the database did.
    */
   const access = useQuery({
