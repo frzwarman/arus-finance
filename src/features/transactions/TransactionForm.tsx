@@ -17,6 +17,14 @@ import { useCreateTransaction, useUpdateTransaction, type TransactionInput } fro
 
 const TYPES: TransactionType[] = ['expense', 'income', 'transfer']
 
+/**
+ * Jump straight to the amount only with a mouse and keyboard. On a phone,
+ * focusing pops the keyboard while the sheet is still rising and iOS shoves
+ * the page around, so there the person taps the amount when ready.
+ */
+const HAS_MOUSE =
+  typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches
+
 const schema = z
   .object({
     type: z.enum(['income', 'expense', 'transfer']),
@@ -187,7 +195,13 @@ export function TransactionForm({
 
       <Field label="Amount" required error={errors.amount?.message} hint="Whole rupiah.">
         {(p) => (
-          <AmountInput {...p} {...form.register('amount')} placeholder="0" variant="hero" autoFocus={!existing} />
+          <AmountInput
+            {...p}
+            {...form.register('amount')}
+            placeholder="0"
+            variant="hero"
+            autoFocus={!existing && HAS_MOUSE}
+          />
         )}
       </Field>
 

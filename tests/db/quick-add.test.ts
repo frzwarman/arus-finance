@@ -18,8 +18,14 @@ const newToken = (db: Db, actor: Actor, account: string) =>
       .rows[0]!.t,
   )
 
-/** A booking has id/duplicate; an ask (p_ask) has categories instead. */
-type QuickAddResult = { id?: string; duplicate?: boolean; message: string; categories?: string[] }
+/** A booking has id/duplicate; an ask (p_ask) has categories and/or accounts instead. */
+type QuickAddResult = {
+  id?: string
+  duplicate?: boolean
+  message: string
+  categories?: string[]
+  accounts?: string[]
+}
 
 /** Named args only; anything omitted takes the function default. */
 const quickAdd = (db: Db, token: string, args: Record<string, unknown> = {}) => {
@@ -297,3 +303,227 @@ describe('receipt parsing', () => {
     for (const [text, expected] of cases) expect(await parse(db, text)).toEqual(expected)
   })
 })
+
+/** A BCA QRIS receipt as an iPhone OCRs it (shape from a real screenshot). */
+const qris = (merchant: string, wrap: string, acquirer: string, clock = '14.22') =>
+  `${clock}\nS BCA\nQRIS Payment Successful\n07 Oct 2026 12:23:44\nIDR 10,000.00\nPayment to\n` +
+  `${merchant}\n${wrap}\nAcquirer\n${acquirer}\nRRN\n000000000\nView Details V\nDone`
+
+/** A Jago transfer receipt: a different app, and it mentions BCA as the destination bank. */
+const JAGO =
+  '09.15\nJago\nTransfer berhasil\nKantong Utama\nRp 50.000\nKe\nBUDI SANTOSO\nBank BCA\n13 Okt 2026\nBagikan\nSelesai'
+
+describe('quick add with an any-account token', () => {
+  let w: World
+  let db: Db
+
+  const anyToken = (actor: Actor, workspace: string) =>
+    asUser(db, actor, async (d) =>
+      (await d.query<{ t: string }>(`select public.create_quick_add_token(p_workspace => $1) as t`, [workspace]))
+        .rows[0]!.t,
+    )
+
+  const accountOf = (id: string) =>
+    asOperator(db, async (d) =>
+      (await d.query<{ name: string }>(
+        `select a.name from public.transactions t join public.accounts a on a.id = t.account_id where t.id = $1`,
+        [id],
+      )).rows[0]!.name,
+    )
+
+  const booked = () =>
+    asOperator(db, async (d) =>
+      (await d.query<{ n: number }>(
+        `select count(*)::int as n from public.transactions where workspace_id = $1`, [w.personalA],
+      )).rows[0]!.n,
+    )
+
+  beforeEach(async () => {
+    w = await buildWorld()
+    db = w.db
+    await addAccount(db, w.alice, w.personalA, 'BCA', 0)
+    await addAccount(db, w.alice, w.personalA, 'GoPay', 0, '2025-01-01', 'ewallet')
+    await addAccount(db, w.alice, w.personalA, 'Jago', 0)
+  })
+
+  it('fingerprints a receipt by its fixed wording, not its amounts, times or names', async () => {
+    const print = await asOperator(db, async (d) =>
+      (await d.query<{ f: string[] }>(`select app.receipt_fingerprint($1, $2) as f`, [
+        qris('Warung Nasii', 'Egaa, CILAND', 'GOPAY'),
+        'Warung Nasii',
+      ])).rows[0]!.f,
+    )
+    expect(print).toEqual(['acquirer', 'done', 'payment to', 'qris payment successful', 'rrn', 's bca', 'view details v'])
+  })
+
+  it('asks which account for a layout it has never seen, naming the receipt\'s own bank first', async () => {
+    const token = await anyToken(w.alice, w.personalA)
+    const result = await fromScreenshot(db, token, qris('Warung Nasii', 'Egaa, CILAND', 'GOPAY'), { ask: true })
+    expect(result.accounts).toEqual(['BCA', 'GoPay', 'Jago'])
+    expect(result.categories).toContain('Food')
+    expect(await booked()).toBe(0)
+  })
+
+  it('books into the chosen account, then recognises the layout on the next receipt', async () => {
+    const token = await anyToken(w.alice, w.personalA)
+    const first = await fromScreenshot(db, token, qris('Warung Nasii', 'Egaa, CILAND', 'GOPAY'), {
+      ask: true, account: 'BCA', category: 'Food',
+    })
+    expect(await accountOf(first.id!)).toBe('BCA')
+
+    // Another merchant, another acquirer, another clock: same layout, so no account question.
+    const next = await fromScreenshot(db, token, qris('Kopi Kenangan', 'Grand Indonesia', 'OVO', '16.40'), { ask: true })
+    expect(next.accounts).toBeUndefined()
+    const done = await fromScreenshot(db, token, qris('Kopi Kenangan', 'Grand Indonesia', 'OVO', '16.40'), {
+      ask: true, category: 'Food',
+    })
+    expect(await accountOf(done.id!)).toBe('BCA')
+  })
+
+  it('tells layouts apart even when a receipt names another bank', async () => {
+    const token = await anyToken(w.alice, w.personalA)
+    await fromScreenshot(db, token, qris('Warung Nasii', 'Egaa, CILAND', 'GOPAY'), { account: 'BCA', category: 'Food' })
+    const jago = await fromScreenshot(db, token, JAGO, { ask: true })
+    expect(jago.accounts).toEqual(['Jago', 'BCA', 'GoPay'])
+  })
+
+  it('says already saved for the same screenshot, without asking anything', async () => {
+    const token = await anyToken(w.alice, w.personalA)
+    const first = await fromScreenshot(db, token, JAGO, { account: 'Jago', category: 'Food' })
+    expect(await fromScreenshot(db, token, JAGO, { ask: true })).toMatchObject({ id: first.id, duplicate: true })
+  })
+
+  it('treats empty fields as left out, which is how a Shortcut sends unset variables', async () => {
+    const token = await anyToken(w.alice, w.personalA)
+    await fromScreenshot(db, token, JAGO, { account: 'Jago', category: 'Food' })
+    const later = JAGO.replace('09.15', '11.00').replace('Rp 50.000', 'Rp 60.000')
+    const result = await fromScreenshot(db, token, later, { ask: true, account: '', category: '' })
+    expect(result.message).toBe('Spent Rp 60.000 · BUDI SANTOSO · Food · Jago')
+  })
+
+  it('does not mistake another bank\'s similar screen for a learned one', async () => {
+    const common = '\nTransaction details\nShare\nStatus\nSuccessful'
+    const bca = `S BCA\nRp 25.000\nPayment to\nToko A\nAcquirer\nOVO\nRRN\n123\nDone${common}`
+    const gopay = `GoPay\nRp 25.000\nPayment to\nToko B\nAcquirer\nDANA\nRRN\n456\nDone${common}`
+    const token = await anyToken(w.alice, w.personalA)
+    await fromScreenshot(db, token, bca, { account: 'BCA', category: 'Food' })
+    // 8 of 10 lines match, but this receipt names GoPay and not BCA: ask.
+    expect((await fromScreenshot(db, token, gopay, { ask: true })).accounts).toEqual(['GoPay', 'BCA', 'Jago'])
+
+    // Teaching GoPay adds a layout rather than overwriting BCA's.
+    await fromScreenshot(db, token, gopay, { account: 'GoPay', category: 'Food' })
+    const again = await fromScreenshot(db, token, bca.replace('Toko A', 'Toko C').replace('123', '789'), {
+      category: 'Food',
+    })
+    expect(await accountOf(again.id!)).toBe('BCA')
+  })
+
+  it('asks when a receipt shares only generic wording with a learned one', async () => {
+    const token = await anyToken(w.alice, w.personalA)
+    await fromScreenshot(db, token, qris('Warung Nasii', 'Egaa, CILAND', 'GOPAY'), { account: 'BCA', category: 'Food' })
+    // 5 of 9 lines match: another app that happens to use the same field names.
+    const other = 'Pembayaran\nRp 30.000\nPayment to\nToko Z\nAcquirer\nLinkAja\nRRN\n555\nView Details V\nDone\nBantuan'
+    expect((await fromScreenshot(db, token, other, { ask: true })).accounts).toEqual(['BCA', 'GoPay', 'Jago'])
+  })
+
+  it('keeps recognising a learned screen that mentions another account\'s name', async () => {
+    await addAccount(db, w.alice, w.personalA, 'DANA', 0, '2025-01-01', 'ewallet')
+    const token = await anyToken(w.alice, w.personalA)
+    // A history screen that never says BCA, while its "Sumber Dana" label contains "Dana".
+    const history = (payee: string, amount: string) =>
+      `Detail Transaksi\nRp ${amount}\nPenerima\n${payee}\nSumber Dana\nTahapan\nStatus\nBerhasil\nBagikan`
+    await fromScreenshot(db, token, history('Toko A', '25.000'), { account: 'BCA', category: 'Food' })
+    const again = await fromScreenshot(db, token, history('Toko B', '45.000'), { category: 'Food' })
+    expect(await accountOf(again.id!)).toBe('BCA')
+  })
+
+  it('books a very long receipt instead of failing on its size', async () => {
+    const token = await anyToken(w.alice, w.personalA)
+    const filler = Array.from({ length: 120 }, (_, i) => `Line ${String.fromCharCode(97 + (i % 26))}${'x'.repeat(i % 7)} text`).join('\n')
+    const result = await fromScreenshot(db, token, `${JAGO}\n${filler}`, { account: 'Jago', category: 'Food' })
+    expect(await accountOf(result.id!)).toBe('Jago')
+  })
+
+  it('asks only for the account, in words that fit, when the payee is already known', async () => {
+    const token = await anyToken(w.alice, w.personalA)
+    await fromScreenshot(db, token, JAGO, { account: 'Jago', category: 'Food' })
+    await asUser(db, w.alice, (d) => d.query(`delete from public.quick_add_layouts where workspace_id = $1`, [w.personalA]))
+    const result = await fromScreenshot(db, token, JAGO.replace('09.15', '12.00'), { ask: true })
+    expect(result.categories).toBeUndefined()
+    expect(result.message).toBe('Which account paid Rp 50.000 to BUDI SANTOSO?')
+  })
+
+  it('says what is missing when the workspace has no active account', async () => {
+    await asOperator(db, (d) =>
+      d.query(`update public.accounts set archived_at = now() where workspace_id = $1`, [w.personalA]),
+    )
+    const token = await anyToken(w.alice, w.personalA)
+    const error = await expectDenied(() => fromScreenshot(db, token, JAGO, { ask: true }))
+    expect(error.message).toMatch(/add an account/i)
+  })
+
+  it('asks which account got the money for income', async () => {
+    const token = await anyToken(w.alice, w.personalA)
+    await quickAdd(db, token, { type: 'income', payee: 'PT MAJU', category: 'Salary', account: 'BCA' })
+    const result = await quickAdd(db, token, { type: undefined, payee: 'PT MAJU', ask: true })
+    expect(result.message).toBe('Which account got Rp 150.000 from PT MAJU?')
+  })
+
+  it('leaves the destination out of the accounts a transfer can come from', async () => {
+    const token = await anyToken(w.alice, w.personalA)
+    const result = await quickAdd(db, token, { payee: 'GOPAY 0812', to_account: 'GoPay', type: undefined, ask: true })
+    expect(result.accounts).toEqual(['BCA', 'Jago'])
+  })
+
+  it('needs an account when it cannot ask', async () => {
+    const token = await anyToken(w.alice, w.personalA)
+    const error = await expectDenied(() => fromScreenshot(db, token, JAGO))
+    expect(error.message).toMatch(/which account/i)
+  })
+
+  it('only books into accounts of its own workspace', async () => {
+    await addAccount(db, w.alice, w.shared, 'Joint', 0)
+    const token = await anyToken(w.alice, w.personalA)
+    const error = await expectDenied(() => fromScreenshot(db, token, JAGO, { account: 'Joint', category: 'Food' }))
+    expect(error.message).toMatch(/No active account named "Joint"/)
+  })
+
+  it('keeps single-account tokens to their one account', async () => {
+    const bca = await asOperator(db, async (d) =>
+      (await d.query<{ id: string }>(`select id from public.accounts where workspace_id = $1 and name = 'BCA'`, [
+        w.personalA,
+      ])).rows[0]!.id,
+    )
+    const token = await newToken(db, w.alice, bca)
+    const error = await expectDenied(() => fromScreenshot(db, token, JAGO, { account: 'Jago' }))
+    expect(error.message).toMatch(/only adds to/i)
+    // The same Shortcut works with this token: it sends p_account empty when it never asked.
+    const booked = await fromScreenshot(db, token, JAGO, { account: '', category: 'Food' })
+    expect(await accountOf(booked.id!)).toBe('BCA')
+  })
+
+  it('forgets what it learned when the owner clears it, and only the owner can', async () => {
+    const token = await anyToken(w.alice, w.personalA)
+    await fromScreenshot(db, token, JAGO, { account: 'Jago', category: 'Food' })
+    const seen = (actor: Actor) =>
+      asUser(db, actor, async (d) => (await d.query(`select id from public.quick_add_layouts`)).rows.length)
+    expect(await seen(w.alice)).toBe(1)
+    expect(await seen(w.bob)).toBe(0)
+
+    await asUser(db, w.alice, (d) => d.query(`delete from public.quick_add_layouts where workspace_id = $1`, [w.personalA]))
+    const again = await fromScreenshot(db, token, JAGO.replace('09.15', '10.30').replace('Rp 50.000', 'Rp 75.000'), {
+      ask: true,
+    })
+    expect(again.accounts).toBeDefined()
+  })
+
+  it('issues one any-account token per person per workspace, only to people who can write', async () => {
+    const first = await anyToken(w.alice, w.personalA)
+    await anyToken(w.alice, w.personalA)
+    const error = await expectDenied(() => fromScreenshot(db, first, JAGO, { account: 'Jago', category: 'Food' }))
+    expect(error.message).toMatch(/not valid/i)
+    const denied = await expectDenied(() => anyToken(w.vera, w.shared))
+    expect(denied.message).toMatch(/can edit/i)
+  })
+})
+

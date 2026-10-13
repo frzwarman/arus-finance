@@ -40,7 +40,9 @@ import { formatTimestamp } from '@/lib/dates'
 import { messageFor } from '@/lib/errors'
 import {
   useCreateQuickAddToken,
+  useForgetQuickAddLayouts,
   useProfile,
+  useQuickAddLayouts,
   useQuickAddTokens,
   useRevokeQuickAddToken,
   useUpdateProfile,
@@ -294,9 +296,13 @@ function QuickAddCard({ workspaceId }: { workspaceId: string }) {
   const tokens = useQuickAddTokens(workspaceId)
   const create = useCreateQuickAddToken(workspaceId)
   const revoke = useRevokeQuickAddToken(workspaceId)
+  const layouts = useQuickAddLayouts(workspaceId)
+  const forget = useForgetQuickAddLayouts(workspaceId)
   const [accountId, setAccountId] = useState('')
   const [token, setToken] = useState<string | null>(null)
-  const nameOf = (id: string) => accounts.data?.find((a) => a.id === id)?.name ?? 'Archived account'
+  const nameOf = (id: string | null) =>
+    id === null ? 'Any account' : (accounts.data?.find((a) => a.id === id)?.name ?? 'Archived account')
+  const hasAnyToken = tokens.data?.some((t) => t.account_id === null) ?? false
 
   return (
     // Home's "Quick add" shortcut lands here; the margin clears the sticky header.
@@ -305,8 +311,9 @@ function QuickAddCard({ workspaceId }: { workspaceId: string }) {
         <div>
           <CardTitle>iPhone quick add</CardTitle>
           <CardDescription>
-            Log a transfer from a bank screenshot with an iOS Shortcut. A token can only add
-            transactions from one account, and stops working if you lose edit access.
+            Log a payment from a bank screenshot with an iOS Shortcut. An any-account token
+            learns which account each bank&apos;s receipt belongs to; a single-account token
+            always adds to its one account. Tokens stop working if you lose edit access.
           </CardDescription>
         </div>
       </CardHeader>
@@ -335,6 +342,7 @@ function QuickAddCard({ workspaceId }: { workspaceId: string }) {
                     <SelectValue placeholder="Choose an account" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value={ANY_ACCOUNT}>Any account (Arus works it out)</SelectItem>
                     {(accounts.data ?? []).map((a) => (
                       <SelectItem key={a.id} value={a.id}>
                         {a.name}
@@ -349,7 +357,7 @@ function QuickAddCard({ workspaceId }: { workspaceId: string }) {
               disabled={!accountId}
               loading={create.isPending}
               onClick={() =>
-                create.mutate(accountId, {
+                create.mutate(accountId === ANY_ACCOUNT ? null : accountId, {
                   onSuccess: setToken,
                   onError: (err) => toast.error(messageFor(err)),
                 })
@@ -395,10 +403,39 @@ function QuickAddCard({ workspaceId }: { workspaceId: string }) {
             ))}
           </ul>
         ) : null}
+
+        {/* Still shown after the token is revoked, so what was learned can be cleared. */}
+        {layouts.data !== undefined && (hasAnyToken || layouts.data > 0) ? (
+          <div className="bg-surface-sunken flex items-center justify-between gap-3 rounded-tile px-3 py-2.5">
+            <p className="text-ink-soft text-sm">
+              {layouts.data === 0
+                ? 'No receipt layouts learned yet. The Shortcut asks the first time it sees one.'
+                : `Recognises ${layouts.data} receipt layout${layouts.data === 1 ? '' : 's'}.`}
+            </p>
+            {layouts.data > 0 ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                loading={forget.isPending}
+                onClick={() =>
+                  forget.mutate(undefined, {
+                    onSuccess: () => toast.success('Forgotten. The Shortcut will ask again.'),
+                    onError: (err) => toast.error(messageFor(err)),
+                  })
+                }
+              >
+                Forget
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
       </CardBody>
     </Card>
   )
 }
+
+/** The account picker's value for an any-account token. */
+const ANY_ACCOUNT = '__any__'
 
 function CopyField({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false)

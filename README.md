@@ -430,12 +430,15 @@ screen. The Shortcut reads the screenshot's text **on the phone** and posts
 only that text. The image never leaves the device, and Arus never talks to a
 bank.
 
-**Settings → iPhone quick add → Create token** for the account (e.g. BCA).
-This gives you three values: the URL, the `apikey` header and the `p_token`. A
-token can only add income, expenses or outgoing transfers to that one account.
-The only thing it can read is your category names, which `p_ask` needs for its
-list. It stops working if you lose edit access, and you can revoke it from
-the same card. Reissuing a token for an account replaces the old one.
+**Settings → iPhone quick add → Create token.** Choose **Any account (Arus
+works it out)** to use one Shortcut for every account, or a single account
+(e.g. BCA) to always book there. This gives you three values: the URL, the
+`apikey` header and the `p_token`. A token can only add income, expenses or
+outgoing transfers: an any-account token to any active account in its
+workspace, a single-account token to that one account. The only things it can
+read are your category and account names, which `p_ask` needs for its lists.
+It stops working if you lose edit access, and you can revoke it from the same
+card. Reissuing a token replaces the old one.
 
 Build the Shortcut in the Shortcuts app. It works on any iPhone with Live Text
 (XS and newer), with no Apple Intelligence needed:
@@ -447,13 +450,19 @@ Build the Shortcut in the Shortcuts app. It works on any iPhone with Live Text
    `p_token` (the token), `p_text` (*Text* from step 2) and `p_ask` (Boolean,
    on).
 4. **Set Variable** `Reply` to *Contents of URL*.
-5. **Get Dictionary Value** `categories` from *Reply*, then **Set Variable**
-   `Categories` to it.
-6. **If** `Categories` **has any value**, with three actions inside it (above
-   *Otherwise*):
-   - **Choose from List** with `Categories`.
+5. **Get Dictionary Value** `id` from *Reply*.
+6. **If** *Dictionary Value* **does not have any value** (Arus is asking, or
+   the request failed), with these inside it (above *Otherwise*):
+   - **Get Dictionary Value** `accounts` from *Reply*. **If** it **has any
+     value**: **Choose from List** with it, then **Set Variable** `Account` to
+     *Chosen Item*. **End If.**
+   - **Get Dictionary Value** `categories` from *Reply*. **If** it **has any
+     value**: **Choose from List** with it, then **Set Variable** `Category`
+     to *Chosen Item*. **End If.**
    - **Get Contents of URL**: hold step 3, tap **Duplicate**, drag the copy
-     here, and add one more body field: `p_category` (Text, *Chosen Item*).
+     here, and add two body fields: `p_account` (Text, *Account*) and
+     `p_category` (Text, *Category*). A variable that was never set is sent
+     empty, which Arus treats as left out.
    - **Set Variable** `Reply` to *Contents of URL* (the copy's).
 
    Leave *Otherwise* empty.
@@ -462,9 +471,10 @@ Build the Shortcut in the Shortcuts app. It works on any iPhone with Live Text
 
 Then set **Settings → Accessibility → Touch → Back Tap → Double Tap** to the
 Shortcut, open a transfer receipt and double-tap. The notification reads e.g.
-`Spent Rp 152.500 · KOPI KENANGAN · Food · BCA`. For a payee Arus doesn't know
-yet, a list of your categories pops up first. On a failure the notification
-shows the reason, because errors also come back with a `message`.
+`Spent Rp 152.500 · KOPI KENANGAN · Food · BCA`. For a receipt layout or a
+payee Arus doesn't know yet, a list of your accounts or categories pops up
+first. On a failure the notification shows the reason, because errors also
+come back with a `message`.
 
 What Arus does with the text (`app.parse_receipt` + `public.quick_add`):
 
@@ -474,7 +484,19 @@ What Arus does with the text (`app.parse_receipt` + `public.quick_add`):
   it uses today in Asia/Jakarta.
 - **Payee:** the line after a label such as *Ke*, *Penerima*, *Tujuan*,
   *Recipient* or *Merchant*.
-- **Category:** whatever this payee got last time from the same account. When
+- **Account:** a single-account token always books to its account. An
+  any-account token recognises the receipt's *layout*: the fixed wording of
+  the bank app's screen, ignoring amounts, names, dates and the clock. The
+  first time it sees a layout, the Shortcut lists your accounts (any the
+  receipt names come first) and remembers your pick; after that, that screen's
+  receipts book there without asking. A success screen and a history screen
+  are different layouts, so each is asked once. A bank name in the text never
+  picks the account (a BCA QRIS receipt names GoPay as its acquirer); it only
+  makes Arus ask when a screen is merely similar to a learned one and names a
+  different one of your accounts. Two accounts at the same bank look the same,
+  so give one of them a single-account token. **Forget** on the Settings card clears what was learned.
+- **Category:** whatever this payee got last time (from the same account, for
+  a single-account token). When
   that would be *Other* (a new payee, a name it couldn't read, or a payee last
   filed under Other), nothing is booked yet: the Shortcut lists your categories
   and books the one you pick, and the next receipt to that payee follows it
@@ -487,8 +509,9 @@ What Arus does with the text (`app.parse_receipt` + `public.quick_add`):
 - **Overrides:** optional body fields win over the parsed ones: `p_amount`,
   `p_payee`, `p_occurred_on`, `p_type` (`income`/`expense`/`transfer`),
   `p_category` (without `p_type`, its kind sets the type, so *Salary* books
-  income), `p_note`, and `p_to_account` (an account name, which makes it a
-  transfer). For example, a copy of the Shortcut with
+  income), `p_note`, `p_to_account` (an account name, which makes it a
+  transfer), and `p_account` (the paying account, any-account tokens only; it
+  also re-teaches the layout). For example, a copy of the Shortcut with
   `p_to_account: GoPay` on **Triple Tap** books top-ups as transfers.
 
 - With a legacy JWT anon key, a `401` means you also need to send

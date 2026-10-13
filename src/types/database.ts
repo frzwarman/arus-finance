@@ -230,6 +230,21 @@ export type Database = {
         Row: {
           id: string
           workspace_id: string
+          /** Null for an any-account token, which learns the account per receipt layout. */
+          account_id: string | null
+          created_at: string
+          last_used_at: string | null
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      quick_add_layouts: {
+        // Receipt layouts an any-account token has learned. Written by quick_add
+        // only; people can read and delete their own. The fingerprint is withheld.
+        Row: {
+          id: string
+          workspace_id: string
           account_id: string
           created_at: string
           last_used_at: string | null
@@ -306,7 +321,8 @@ export type Database = {
         }[]
       }
       create_quick_add_token: {
-        Args: { p_account: string }
+        /** p_account for a single-account token, p_workspace for an any-account one. */
+        Args: { p_account?: string; p_workspace?: string }
         Returns: string
       }
       copy_budgets: {

@@ -31,6 +31,7 @@ export const qk = {
   budgets: (w: string, month: string) => ['ws', w, 'budgets', month] as const,
   audit: (w: string, entityId: string) => ['ws', w, 'audit', entityId] as const,
   quickAddTokens: (w: string) => ['ws', w, 'quickAddTokens'] as const,
+  quickAddLayouts: (w: string) => ['ws', w, 'quickAddLayouts'] as const,
 }
 
 export function createQueryClient(): QueryClient {

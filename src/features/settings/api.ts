@@ -65,12 +65,18 @@ export function useQuickAddTokens(workspaceId: string) {
   })
 }
 
-/** Returns the raw token once. Reissuing for the same account replaces the old one. */
+/**
+ * Returns the raw token once. A null account makes an any-account token for
+ * the workspace. Reissuing either kind replaces the old one.
+ */
 export function useCreateQuickAddToken(workspaceId: string) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: async (accountId: string) => {
-      const { data, error } = await supabase.rpc('create_quick_add_token', { p_account: accountId })
+    mutationFn: async (accountId: string | null) => {
+      const { data, error } = await supabase.rpc(
+        'create_quick_add_token',
+        accountId ? { p_account: accountId } : { p_workspace: workspaceId },
+      )
       if (error) throw error
       return data
     },
@@ -86,5 +92,32 @@ export function useRevokeQuickAddToken(workspaceId: string) {
       if (error) throw error
     },
     onSuccess: () => void client.invalidateQueries({ queryKey: qk.quickAddTokens(workspaceId) }),
+  })
+}
+
+/** How many receipt layouts the caller has taught Arus in this workspace. */
+export function useQuickAddLayouts(workspaceId: string) {
+  return useQuery({
+    queryKey: qk.quickAddLayouts(workspaceId),
+    queryFn: async (): Promise<number> => {
+      const { count, error } = await supabase
+        .from('quick_add_layouts')
+        .select('id', { count: 'exact', head: true })
+        .eq('workspace_id', workspaceId)
+      if (error) throw error
+      return count ?? 0
+    },
+  })
+}
+
+/** Clears what was learned, so the Shortcut asks for the account again. */
+export function useForgetQuickAddLayouts(workspaceId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from('quick_add_layouts').delete().eq('workspace_id', workspaceId)
+      if (error) throw error
+    },
+    onSuccess: () => void client.invalidateQueries({ queryKey: qk.quickAddLayouts(workspaceId) }),
   })
 }
