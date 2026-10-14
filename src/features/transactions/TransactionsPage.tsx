@@ -1,4 +1,4 @@
-import { Download, EllipsisVertical, History, ListOrdered, Pencil, Search, Trash2, X } from 'lucide-react'
+import { Download, EllipsisVertical, FileSpreadsheet, FileText, History, ListOrdered, Pencil, Search, Trash2, X } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Money, TYPE_META, TypedAmount } from '@/components/money'
@@ -29,7 +29,7 @@ import {
   type SortKey,
   type TxFilters,
 } from './api'
-import { exportTransactions } from './export'
+import { exportTransactions, type ExportFormat } from './export'
 import { TransactionForm } from './TransactionForm'
 
 const ANY = '__any__'
@@ -91,12 +91,12 @@ export function TransactionsPage() {
   const total = list.data?.total ?? 0
   const lastPage = Math.max(0, Math.ceil(total / PAGE_SIZE) - 1)
 
-  async function onExport() {
+  async function onExport(format: ExportFormat) {
     setExporting(true)
     try {
       // Exports every matching row, not just the page on screen.
       const all = await fetchAllTransactions(workspaceId, full)
-      exportTransactions(all, accounts.data ?? [], categories.data ?? [], active?.name ?? 'workspace')
+      exportTransactions(all, accounts.data ?? [], categories.data ?? [], active?.name ?? 'workspace', format)
       toast.success(`Exported ${all.length} transaction${all.length === 1 ? '' : 's'}`)
     } catch (err) {
       toast.error(messageFor(err, 'Could not export.'))
@@ -111,10 +111,22 @@ export function TransactionsPage() {
         title="Transactions"
         subtitle={`${formatDate(range.from)} to ${formatDate(range.to)}`}
         actions={
-          <Button variant="secondary" size="sm" onClick={() => void onExport()} loading={exporting}>
-            <Download aria-hidden />
-            Export CSV
-          </Button>
+          <Menu>
+            <MenuTrigger asChild>
+              <Button variant="secondary" size="sm" loading={exporting}>
+                <Download aria-hidden />
+                Export
+              </Button>
+            </MenuTrigger>
+            <MenuContent align="end" className="min-w-40">
+              <MenuItem onSelect={() => void onExport('csv')}>
+                <FileText aria-hidden /> CSV
+              </MenuItem>
+              <MenuItem onSelect={() => void onExport('xlsx')}>
+                <FileSpreadsheet aria-hidden /> Excel (.xlsx)
+              </MenuItem>
+            </MenuContent>
+          </Menu>
         }
       />
 

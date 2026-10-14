@@ -1,9 +1,10 @@
-import { downloadCsv, toCsv, type CsvColumn } from '@/lib/csv'
+import { downloadBlob, downloadCsv, toCsv } from '@/lib/csv'
 import { REPORTING_TIME_ZONE } from '@/lib/dates'
+import { toXlsx, type XlsxColumn } from '@/lib/xlsx'
 import type { Account, Category, Transaction } from '@/types/database'
 
 /**
- * CSV export.
+ * CSV / XLSX export. Both formats share the same columns.
  *
  * Columns (documented in the README under "Exports"):
  *   Date, Type, Amount, Direction, Account, To account, Category, Payee, Note, Created at
@@ -15,18 +16,16 @@ import type { Account, Category, Transaction } from '@/types/database'
  */
 export type ExportRow = Transaction
 
-export function buildTransactionCsv(
-  rows: ExportRow[],
-  accounts: Account[],
-  categories: Category[],
-): string {
+export type ExportFormat = 'csv' | 'xlsx'
+
+function transactionColumns(accounts: Account[], categories: Category[]): XlsxColumn<ExportRow>[] {
   const accountName = new Map(accounts.map((a) => [a.id, a.name]))
   const categoryName = new Map(categories.map((c) => [c.id, c.name]))
 
-  const columns: CsvColumn<ExportRow>[] = [
-    { header: 'Date', value: (r) => r.occurred_on },
+  return [
+    { header: 'Date', type: 'date', value: (r) => r.occurred_on },
     { header: 'Type', value: (r) => r.type },
-    { header: 'Amount', value: (r) => r.amount },
+    { header: 'Amount', type: 'money', value: (r) => r.amount },
     {
       header: 'Direction',
       value: (r) => (r.type === 'income' ? 'in' : r.type === 'expense' ? 'out' : 'move'),
@@ -42,10 +41,16 @@ export function buildTransactionCsv(
     },
     { header: 'Payee', value: (r) => r.payee ?? '' },
     { header: 'Note', value: (r) => r.note ?? '' },
-    { header: 'Created at (UTC)', value: (r) => r.created_at },
+    { header: 'Created at (UTC)', type: 'datetime', value: (r) => r.created_at },
   ]
+}
 
-  return toCsv(rows, columns)
+export function buildTransactionCsv(rows: ExportRow[], accounts: Account[], categories: Category[]): string {
+  return toCsv(rows, transactionColumns(accounts, categories))
+}
+
+export function buildTransactionXlsx(rows: ExportRow[], accounts: Account[], categories: Category[]): Uint8Array<ArrayBuffer> {
+  return toXlsx(rows, transactionColumns(accounts, categories), 'Transactions')
 }
 
 export function exportTransactions(
@@ -53,8 +58,15 @@ export function exportTransactions(
   accounts: Account[],
   categories: Category[],
   workspaceName: string,
+  format: ExportFormat = 'csv',
 ): void {
   const slug = workspaceName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
   const stamp = new Intl.DateTimeFormat('en-CA', { timeZone: REPORTING_TIME_ZONE }).format(new Date())
-  downloadCsv(`arus-${slug || 'workspace'}-${stamp}.csv`, buildTransactionCsv(rows, accounts, categories))
+  const base = `arus-${slug || 'workspace'}-${stamp}`
+  if (format === 'xlsx') {
+    const type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    downloadBlob(`${base}.xlsx`, new Blob([buildTransactionXlsx(rows, accounts, categories)], { type }))
+  } else {
+    downloadCsv(`${base}.csv`, buildTransactionCsv(rows, accounts, categories))
+  }
 }

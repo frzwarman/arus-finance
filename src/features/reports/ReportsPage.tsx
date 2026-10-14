@@ -1,4 +1,4 @@
-import { Download } from 'lucide-react'
+import { Download, FileSpreadsheet, FileText } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
 import { Fragment, useMemo, useState } from 'react'
 import {
@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ErrorState, ListSkeleton, Skeleton } from '@/components/ui/feedback'
 import { Field, Input } from '@/components/ui/field'
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu'
 import { ChipGroup, PageHeader, StatTiles } from '@/components/ui/page'
 import { useAccounts } from '@/features/accounts/api'
 import { useWorkspace } from '@/features/auth/session'
@@ -28,7 +29,7 @@ import {
   useTransactionTotals,
   type TxFilters,
 } from '@/features/transactions/api'
-import { exportTransactions } from '@/features/transactions/export'
+import { exportTransactions, type ExportFormat } from '@/features/transactions/export'
 import { addMonths, formatDate, formatMonth, isIsoDate, monthRange } from '@/lib/dates'
 import { messageFor } from '@/lib/errors'
 import { formatCompact, formatIDR, percentOf } from '@/lib/money'
@@ -109,30 +110,40 @@ export function ReportsPage() {
     setPreset(next)
   }
 
+  async function onExport(format: ExportFormat) {
+    setExporting(true)
+    try {
+      const rows = await fetchAllTransactions(workspaceId, filters)
+      exportTransactions(rows, accounts.data ?? [], categories.data ?? [], active?.name ?? 'arus', format)
+      toast.success(`Exported ${rows.length} transaction${rows.length === 1 ? '' : 's'}`)
+    } catch (error) {
+      toast.error(messageFor(error))
+    } finally {
+      setExporting(false)
+    }
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Reports"
         subtitle="Every transaction in the range, dated in Jakarta time."
         actions={
-          <Button
-            variant="secondary"
-            loading={exporting}
-            onClick={async () => {
-              setExporting(true)
-              try {
-                const rows = await fetchAllTransactions(workspaceId, filters)
-                exportTransactions(rows, accounts.data ?? [], categories.data ?? [], active?.name ?? 'arus')
-                toast.success(`Exported ${rows.length} transaction${rows.length === 1 ? '' : 's'}`)
-              } catch (error) {
-                toast.error(messageFor(error))
-              } finally {
-                setExporting(false)
-              }
-            }}
-          >
-            <Download className="size-4" aria-hidden /> Export CSV
-          </Button>
+          <Menu>
+            <MenuTrigger asChild>
+              <Button variant="secondary" loading={exporting}>
+                <Download className="size-4" aria-hidden /> Export
+              </Button>
+            </MenuTrigger>
+            <MenuContent align="end" className="min-w-40">
+              <MenuItem onSelect={() => void onExport('csv')}>
+                <FileText aria-hidden /> CSV
+              </MenuItem>
+              <MenuItem onSelect={() => void onExport('xlsx')}>
+                <FileSpreadsheet aria-hidden /> Excel (.xlsx)
+              </MenuItem>
+            </MenuContent>
+          </Menu>
         }
       />
 

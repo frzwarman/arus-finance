@@ -406,8 +406,9 @@ cloud drive or an external disk is fine), and three months of dumps retained.
 
 ## Exports
 
-**Reports → Export CSV** writes every transaction matching the current filters
-— the whole result set, not the rows on screen.
+**Reports → Export** (also on Transactions) writes every transaction matching
+the current filters — the whole result set, not the rows on screen — as CSV or
+Excel (`.xlsx`). Both formats have the same columns.
 
 Columns: `Date`, `Type`, `Amount`, `Direction`, `Account`, `To account`,
 `Category`, `Payee`, `Note`, `Created at (UTC)`.
@@ -420,6 +421,11 @@ Columns: `Date`, `Type`, `Amount`, `Direction`, `Account`, `To account`,
 - The file is UTF-8 with a BOM and CRLF line endings (Excel-friendly), RFC 4180
   quoted, and any cell starting with `=`, `+`, `-`, `@`, tab or CR is prefixed
   with an apostrophe so a spreadsheet cannot execute a note somebody typed.
+- The `.xlsx` is written in the browser by `src/lib/xlsx.ts` (no dependency).
+  It opens with a bold, frozen header row, filter buttons and columns sized
+  to their content. `Date` and `Created at` are real date cells, `Amount` is a
+  number shown as `#,##0`; every other cell is an inline string, which
+  spreadsheets never evaluate, so no apostrophe is needed.
 
 ---
 
