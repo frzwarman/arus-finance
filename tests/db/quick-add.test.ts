@@ -204,10 +204,38 @@ describe('quick add', () => {
       )
       const token = await newToken(db, w.alice, bca)
       expect(await fromScreenshot(db, token, BCA, { ask: true })).toEqual({
-        message: 'What was Rp 152.500 to KOPI KENANGAN for?',
-        categories: ['Bills', 'Entertainment', 'Food', 'Health', 'Other', 'Shopping', 'Transport'],
+        message: 'What was Rp 152.500 · KOPI KENANGAN for?',
+        categories: [
+          'Bills', 'Entertainment', 'Food', 'Health', 'Other', 'Shopping', 'Transport',
+          'Freelance (income)', 'Other Income (income)', 'Salary (income)',
+        ],
       })
       expect(await booked()).toBe(0)
+    })
+
+    it('books an income pick from that list as income, then learns the sender as income', async () => {
+      const token = await newToken(db, w.alice, bca)
+      const incoming = (day: string) =>
+        `Transfer Masuk\n${day} Okt 2026\nPengirim\nPT MAJU JAYA\nBCA - 9876543210\nNominal\nRp 18.500.000,00`
+      expect((await fromScreenshot(db, token, incoming('25'), { ask: true })).categories).toContain('Salary (income)')
+      const picked = await fromScreenshot(db, token, incoming('25'), { ask: true, category: 'Salary (income)' })
+      expect(picked.message).toBe('Received Rp 18.500.000 · PT MAJU JAYA · Salary · BCA')
+      expect(await fromScreenshot(db, token, incoming('26'), { ask: true })).toMatchObject({
+        duplicate: false, message: 'Received Rp 18.500.000 · PT MAJU JAYA · Salary · BCA',
+      })
+    })
+
+    it('treats "Other Income (income)" as a final pick, like Other', async () => {
+      const token = await newToken(db, w.alice, bca)
+      const picked = await fromScreenshot(db, token, BCA, { ask: true, category: 'Other Income (income)' })
+      expect(picked.message).toBe('Received Rp 152.500 · KOPI KENANGAN · Other Income · BCA')
+    })
+
+    it('lists only expense categories when the Shortcut says it is an expense', async () => {
+      const token = await newToken(db, w.alice, bca)
+      const result = await fromScreenshot(db, token, BCA, { ask: true, type: 'expense' })
+      expect(result.message).toBe('What was Rp 152.500 to KOPI KENANGAN for?')
+      expect(result.categories).not.toContain('Salary (income)')
     })
 
     it('books the pick, then files that shop the same way without asking', async () => {
@@ -294,6 +322,20 @@ describe('receipt parsing', () => {
           + 'Payment to\nWarung Nasii\nEgaa, CILAND\nAcquirer\nGOPAY\nRRN\n000000000\n'
           + 'View Details V\nDone',
         { amount: '10000', payee: 'Warung Nasii', occurred_on: '2026-10-07' },
+      ],
+      [
+        // Incoming: no recipient label, so the sender is the payee.
+        'Transfer Masuk\n25/10/2026\nPengirim\nPT MAJU JAYA\nRp 18.500.000,00',
+        { amount: '18500000', payee: 'PT MAJU JAYA', occurred_on: '2026-10-25' },
+      ],
+      [
+        'Dana Diterima\nDari: Siti Aminah\nIDR 250,000\n01/10/2026',
+        { amount: '250000', payee: 'Siti Aminah', occurred_on: '2026-10-01' },
+      ],
+      [
+        // Outgoing receipts often name both; the recipient wins.
+        'Transfer Berhasil\nDari\nFARIZ WARMAN\nKe\nBUDI SANTOSO\nRp 75.000\n02/10/2026',
+        { amount: '75000', payee: 'BUDI SANTOSO', occurred_on: '2026-10-02' },
       ],
       [
         'PT ABC CORP 2\nTotal Rp10.000,-\n31/02/2026',

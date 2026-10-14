@@ -431,8 +431,8 @@ Columns: `Date`, `Type`, `Amount`, `Direction`, `Account`, `To account`,
 
 ## iPhone quick add
 
-Log a bank transfer by double-tapping the back of an iPhone on the receipt
-screen. The Shortcut reads the screenshot's text **on the phone** and posts
+Log a bank transfer, paid or received, by double-tapping the back of an
+iPhone on the receipt screen. The Shortcut reads the screenshot's text **on the phone** and posts
 only that text. The image never leaves the device, and Arus never talks to a
 bank.
 
@@ -489,7 +489,8 @@ What Arus does with the text (`app.parse_receipt` + `public.quick_add`):
 - **Date:** `dd/mm/yyyy`, or `7 Okt 2026` / `07 Oct 2026`. If neither is found,
   it uses today in Asia/Jakarta.
 - **Payee:** the line after a label such as *Ke*, *Penerima*, *Tujuan*,
-  *Recipient* or *Merchant*.
+  *Recipient* or *Merchant*. A receipt with none of those (money you
+  received) uses the sender after *Pengirim*, *Dari*, *From* or *Sender*.
 - **Account:** a single-account token always books to its account. An
   any-account token recognises the receipt's *layout*: the fixed wording of
   the bank app's screen, ignoring amounts, names, dates and the clock. The
@@ -508,6 +509,12 @@ What Arus does with the text (`app.parse_receipt` + `public.quick_add`):
   and books the one you pick, and the next receipt to that payee follows it
   without asking. Picking *Other* means "ask again next time". Cancelling the
   list books nothing. Transfers are learned the same way and never ask.
+- **Income:** for a payee Arus doesn't know yet, that category list shows
+  your expense categories and then your income ones, marked *(income)*, e.g.
+  *Salary (income)*. Picking one books the receipt as income, and later
+  receipts from that sender book as income without asking. A payee already
+  known as income lists only income categories. Nothing changes in the
+  Shortcut.
   Without `p_ask`, it books *Other* instead, and re-filing the row in the app
   is what teaches the payee.
 - **Duplicates:** sending the same screenshot twice books it once. The second
