@@ -5,6 +5,7 @@ import {
   Check,
   ChevronRight,
   Copy,
+  Download,
   LogOut,
   Monitor,
   Moon,
@@ -373,6 +374,12 @@ function QuickAddCard({ workspaceId }: { workspaceId: string }) {
               <Smartphone aria-hidden />
               Create token
             </Button>
+            <Button asChild>
+              <a href={SHORTCUT_URL} target="_blank" rel="noreferrer">
+                <Download aria-hidden />
+                Get the Shortcut
+              </a>
+            </Button>
           </div>
         )}
 
@@ -443,6 +450,7 @@ function QuickAddCard({ workspaceId }: { workspaceId: string }) {
 
 /** The account picker's value for an any-account token. */
 const ANY_ACCOUNT = '__any__'
+const SHORTCUT_URL = 'https://icloud.com/shortcuts/cf4142cfaf914a748c3be83a24ff1037'
 
 function CopyField({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false)

@@ -446,7 +446,11 @@ read are your category and account names, which `p_ask` needs for its lists.
 It stops working if you lose edit access, and you can revoke it from the same
 card. Reissuing a token replaces the old one.
 
-Build the Shortcut in the Shortcuts app. It works on any iPhone with Live Text
+The quickest route is the ready-made Shortcut: tap **Get the Shortcut** on the
+same card, or open <https://icloud.com/shortcuts/cf4142cfaf914a748c3be83a24ff1037>
+on the iPhone, and paste the three values when it asks.
+
+Or build it yourself in the Shortcuts app. It works on any iPhone with Live Text
 (XS and newer), with no Apple Intelligence needed:
 
 1. **Take Screenshot**

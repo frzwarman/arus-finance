@@ -1,0 +1,376 @@
+{
+  "version": 1,
+  "jobId": "732a4d27-899a-4bab-b745-fb1758903f2d",
+  "sessionId": "834fe407-1296-4d2e-882a-e6d94c8c091d",
+  "scopeKey": "c03a7f166f441a71d0f38c2459f414f5f9832020430ba83fb539434db8063b10",
+  "revision": 61,
+  "createdAt": "2026-10-14T08:21:05.000Z",
+  "updatedAt": "2026-10-14T08:21:37.408Z",
+  "producerGraceExpiresAt": "2026-10-14T08:21:35.001Z",
+  "bestEffortDeadlineAt": "2026-10-14T08:22:28.001Z",
+  "producers": {
+    "core": {
+      "state": "sealed",
+      "intentKey": "436fd2759886cf2da0897331436367657a9729fbcd25cb9d60ec58b58210dc85",
+      "payloadDigest": "436fd2759886cf2da0897331436367657a9729fbcd25cb9d60ec58b58210dc85",
+      "sealedAt": "2026-10-14T08:21:35.462Z",
+      "sealedBy": "recovery"
+    },
+    "wiki": {
+      "state": "no-op",
+      "sealedAt": "2026-10-14T08:21:05.028Z",
+      "sealedBy": "wiki-producer"
+    }
+  },
+  "actions": {
+    "foreground-cleanup": {
+      "class": "required",
+      "phase": "deferred-required",
+      "status": "completed",
+      "attempts": 1,
+      "idempotencyKey": "3ca1f43e53bafce2ec7db96bf3e90e0d4550cd410fc9b4082f7c2756db9058b5",
+      "payload": {
+        "transcriptPath": "/Users/FarizsMBP/.claude/projects/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d.jsonl",
+        "cwd": "/Users/FarizsMBP/Documents/financially",
+        "reason": "other",
+        "input": {
+          "session_id": "834fe407-1296-4d2e-882a-e6d94c8c091d",
+          "transcript_path": "/Users/FarizsMBP/.claude/projects/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d.jsonl",
+          "cwd": "/Users/FarizsMBP/Documents/financially",
+          "scratchpad_dir": "/private/tmp/claude-501/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d/scratchpad",
+          "prompt_id": "4b4d0b9e-500a-4214-ba46-37bafad2d09a",
+          "hook_event_name": "SessionEnd",
+          "reason": "other"
+        },
+        "initialTeamNames": [],
+        "openClawRouting": {},
+        "metrics": {
+          "session_id": "834fe407-1296-4d2e-882a-e6d94c8c091d",
+          "ended_at": "2026-10-14T08:21:35.282Z",
+          "reason": "other",
+          "agents_spawned": 0,
+          "agents_completed": 0,
+          "modes_used": []
+        }
+      },
+      "budgetMs": 9000,
+      "claimedAt": "2026-10-14T08:21:35.056Z",
+      "runner": {
+        "attempt": 1,
+        "runnerNonce": "78eed8a9-1647-4ea1-a78c-31bf6741dfaa",
+        "phase": "terminal",
+        "deadlineAt": "2026-10-14T08:21:45.002Z"
+      },
+      "lastOutcomeCode": "completed",
+      "completedAt": "2026-10-14T08:21:35.450Z"
+    },
+    "wiki-capture": {
+      "class": "required",
+      "phase": "deferred-required",
+      "status": "completed",
+      "attempts": 0,
+      "idempotencyKey": "dad92bb69e6e90efd001b29256db51abfa838d58f27bb36caf9d5f4c3b9fbe44",
+      "payload": {
+        "transcriptPath": "/Users/FarizsMBP/.claude/projects/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d.jsonl",
+        "cwd": "/Users/FarizsMBP/Documents/financially",
+        "reason": "other",
+        "input": {
+          "session_id": "834fe407-1296-4d2e-882a-e6d94c8c091d",
+          "transcript_path": "/Users/FarizsMBP/.claude/projects/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d.jsonl",
+          "cwd": "/Users/FarizsMBP/Documents/financially",
+          "scratchpad_dir": "/private/tmp/claude-501/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d/scratchpad",
+          "prompt_id": "4b4d0b9e-500a-4214-ba46-37bafad2d09a",
+          "hook_event_name": "SessionEnd",
+          "reason": "other"
+        },
+        "initialTeamNames": [],
+        "openClawRouting": {}
+      },
+      "budgetMs": 9000,
+      "completedAt": "2026-10-14T08:21:05.028Z"
+    },
+    "team-cleanup": {
+      "class": "required",
+      "phase": "deferred-required",
+      "status": "completed",
+      "attempts": 1,
+      "idempotencyKey": "5d2ac8022e45d849e073807ed3ab8befd60c42d8129d4371cbb5d1b4f4d01c74",
+      "payload": {
+        "transcriptPath": "/Users/FarizsMBP/.claude/projects/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d.jsonl",
+        "cwd": "/Users/FarizsMBP/Documents/financially",
+        "reason": "other",
+        "input": {
+          "session_id": "834fe407-1296-4d2e-882a-e6d94c8c091d",
+          "transcript_path": "/Users/FarizsMBP/.claude/projects/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d.jsonl",
+          "cwd": "/Users/FarizsMBP/Documents/financially",
+          "scratchpad_dir": "/private/tmp/claude-501/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d/scratchpad",
+          "prompt_id": "4b4d0b9e-500a-4214-ba46-37bafad2d09a",
+          "hook_event_name": "SessionEnd",
+          "reason": "other"
+        },
+        "initialTeamNames": [],
+        "openClawRouting": {},
+        "metrics": {
+          "session_id": "834fe407-1296-4d2e-882a-e6d94c8c091d",
+          "ended_at": "2026-10-14T08:21:35.282Z",
+          "reason": "other",
+          "agents_spawned": 0,
+          "agents_completed": 0,
+          "modes_used": []
+        }
+      },
+      "budgetMs": 9000,
+      "claimedAt": "2026-10-14T08:21:35.515Z",
+      "runner": {
+        "attempt": 1,
+        "runnerNonce": "14b6a816-4c0a-49dd-bd4d-7c7bb87c06b8",
+        "phase": "terminal",
+        "deadlineAt": "2026-10-14T08:21:45.002Z"
+      },
+      "lastOutcomeCode": "completed",
+      "completedAt": "2026-10-14T08:21:35.741Z"
+    },
+    "python-cleanup": {
+      "class": "required",
+      "phase": "deferred-required",
+      "status": "completed",
+      "attempts": 1,
+      "idempotencyKey": "85e9b8a66de5ff2bd93cc93915222d0f0611bc70c07650c9936008c2c4845572",
+      "payload": {
+        "transcriptPath": "/Users/FarizsMBP/.claude/projects/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d.jsonl",
+        "cwd": "/Users/FarizsMBP/Documents/financially",
+        "reason": "other",
+        "input": {
+          "session_id": "834fe407-1296-4d2e-882a-e6d94c8c091d",
+          "transcript_path": "/Users/FarizsMBP/.claude/projects/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d.jsonl",
+          "cwd": "/Users/FarizsMBP/Documents/financially",
+          "scratchpad_dir": "/private/tmp/claude-501/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d/scratchpad",
+          "prompt_id": "4b4d0b9e-500a-4214-ba46-37bafad2d09a",
+          "hook_event_name": "SessionEnd",
+          "reason": "other"
+        },
+        "initialTeamNames": [],
+        "openClawRouting": {},
+        "metrics": {
+          "session_id": "834fe407-1296-4d2e-882a-e6d94c8c091d",
+          "ended_at": "2026-10-14T08:21:35.282Z",
+          "reason": "other",
+          "agents_spawned": 0,
+          "agents_completed": 0,
+          "modes_used": []
+        }
+      },
+      "budgetMs": 9000,
+      "claimedAt": "2026-10-14T08:21:35.773Z",
+      "runner": {
+        "attempt": 1,
+        "runnerNonce": "ad2fefda-5c99-4430-93df-3de049d1122c",
+        "phase": "terminal",
+        "deadlineAt": "2026-10-14T08:21:45.002Z"
+      },
+      "lastOutcomeCode": "completed",
+      "completedAt": "2026-10-14T08:21:36.028Z"
+    },
+    "reply-cleanup": {
+      "class": "required",
+      "phase": "deferred-required",
+      "status": "completed",
+      "attempts": 1,
+      "idempotencyKey": "62c27acea847f401ac1a2aab58d45b3a8f1cc53b5ee49c621c7142cf732b6342",
+      "payload": {
+        "transcriptPath": "/Users/FarizsMBP/.claude/projects/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d.jsonl",
+        "cwd": "/Users/FarizsMBP/Documents/financially",
+        "reason": "other",
+        "input": {
+          "session_id": "834fe407-1296-4d2e-882a-e6d94c8c091d",
+          "transcript_path": "/Users/FarizsMBP/.claude/projects/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d.jsonl",
+          "cwd": "/Users/FarizsMBP/Documents/financially",
+          "scratchpad_dir": "/private/tmp/claude-501/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d/scratchpad",
+          "prompt_id": "4b4d0b9e-500a-4214-ba46-37bafad2d09a",
+          "hook_event_name": "SessionEnd",
+          "reason": "other"
+        },
+        "initialTeamNames": [],
+        "openClawRouting": {}
+      },
+      "budgetMs": 9000,
+      "claimedAt": "2026-10-14T08:21:36.055Z",
+      "runner": {
+        "attempt": 1,
+        "runnerNonce": "31960534-38c8-4f02-a37a-77e1f43bcf6e",
+        "phase": "terminal",
+        "deadlineAt": "2026-10-14T08:21:45.002Z"
+      },
+      "lastOutcomeCode": "completed",
+      "completedAt": "2026-10-14T08:21:36.309Z"
+    },
+    "callback": {
+      "class": "best-effort",
+      "phase": "deferred-best-effort",
+      "status": "completed",
+      "attempts": 1,
+      "idempotencyKey": "1956d2470eca6527fc070880262959a10955a8c0baa23dc12ad602af4abaa6de",
+      "payload": {
+        "transcriptPath": "/Users/FarizsMBP/.claude/projects/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d.jsonl",
+        "cwd": "/Users/FarizsMBP/Documents/financially",
+        "reason": "other",
+        "input": {
+          "session_id": "834fe407-1296-4d2e-882a-e6d94c8c091d",
+          "transcript_path": "/Users/FarizsMBP/.claude/projects/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d.jsonl",
+          "cwd": "/Users/FarizsMBP/Documents/financially",
+          "scratchpad_dir": "/private/tmp/claude-501/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d/scratchpad",
+          "prompt_id": "4b4d0b9e-500a-4214-ba46-37bafad2d09a",
+          "hook_event_name": "SessionEnd",
+          "reason": "other"
+        },
+        "initialTeamNames": [],
+        "openClawRouting": {},
+        "metrics": {
+          "session_id": "834fe407-1296-4d2e-882a-e6d94c8c091d",
+          "ended_at": "2026-10-14T08:21:35.282Z",
+          "reason": "other",
+          "agents_spawned": 0,
+          "agents_completed": 0,
+          "modes_used": []
+        }
+      },
+      "budgetMs": 2000,
+      "claimedAt": "2026-10-14T08:21:36.339Z",
+      "runner": {
+        "attempt": 1,
+        "runnerNonce": "44991a46-2175-453d-a7ee-c245ade1bbb3",
+        "phase": "terminal",
+        "deadlineAt": "2026-10-14T08:21:45.002Z"
+      },
+      "lastOutcomeCode": "completed",
+      "completedAt": "2026-10-14T08:21:36.589Z"
+    },
+    "notification": {
+      "class": "best-effort",
+      "phase": "deferred-best-effort",
+      "status": "completed",
+      "attempts": 1,
+      "idempotencyKey": "9f6dcf77bd343debd2ddd3cafa82d3a72cf60034d93b315ec1dfcbb6401e056e",
+      "payload": {
+        "transcriptPath": "/Users/FarizsMBP/.claude/projects/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d.jsonl",
+        "cwd": "/Users/FarizsMBP/Documents/financially",
+        "reason": "other",
+        "input": {
+          "session_id": "834fe407-1296-4d2e-882a-e6d94c8c091d",
+          "transcript_path": "/Users/FarizsMBP/.claude/projects/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d.jsonl",
+          "cwd": "/Users/FarizsMBP/Documents/financially",
+          "scratchpad_dir": "/private/tmp/claude-501/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d/scratchpad",
+          "prompt_id": "4b4d0b9e-500a-4214-ba46-37bafad2d09a",
+          "hook_event_name": "SessionEnd",
+          "reason": "other"
+        },
+        "initialTeamNames": [],
+        "openClawRouting": {},
+        "metrics": {
+          "session_id": "834fe407-1296-4d2e-882a-e6d94c8c091d",
+          "ended_at": "2026-10-14T08:21:35.282Z",
+          "reason": "other",
+          "agents_spawned": 0,
+          "agents_completed": 0,
+          "modes_used": []
+        }
+      },
+      "budgetMs": 2000,
+      "claimedAt": "2026-10-14T08:21:36.617Z",
+      "runner": {
+        "attempt": 1,
+        "runnerNonce": "6bc720e1-76e1-4a10-9c55-ded43edace8e",
+        "phase": "terminal",
+        "deadlineAt": "2026-10-14T08:21:45.002Z"
+      },
+      "lastOutcomeCode": "completed",
+      "completedAt": "2026-10-14T08:21:36.836Z"
+    },
+    "openclaw": {
+      "class": "best-effort",
+      "phase": "deferred-best-effort",
+      "status": "completed",
+      "attempts": 1,
+      "idempotencyKey": "55803e04347ff0bf579dca0581b86941cb498989c503adf7c206dfd027996b8c",
+      "payload": {
+        "transcriptPath": "/Users/FarizsMBP/.claude/projects/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d.jsonl",
+        "cwd": "/Users/FarizsMBP/Documents/financially",
+        "reason": "other",
+        "input": {
+          "session_id": "834fe407-1296-4d2e-882a-e6d94c8c091d",
+          "transcript_path": "/Users/FarizsMBP/.claude/projects/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d.jsonl",
+          "cwd": "/Users/FarizsMBP/Documents/financially",
+          "scratchpad_dir": "/private/tmp/claude-501/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d/scratchpad",
+          "prompt_id": "4b4d0b9e-500a-4214-ba46-37bafad2d09a",
+          "hook_event_name": "SessionEnd",
+          "reason": "other"
+        },
+        "initialTeamNames": [],
+        "openClawRouting": {},
+        "metrics": {
+          "session_id": "834fe407-1296-4d2e-882a-e6d94c8c091d",
+          "ended_at": "2026-10-14T08:21:35.282Z",
+          "reason": "other",
+          "agents_spawned": 0,
+          "agents_completed": 0,
+          "modes_used": []
+        }
+      },
+      "budgetMs": 2000,
+      "claimedAt": "2026-10-14T08:21:36.855Z",
+      "runner": {
+        "attempt": 1,
+        "runnerNonce": "51a9ca13-d247-4b4a-b145-1bb1fe25d3dc",
+        "phase": "terminal",
+        "deadlineAt": "2026-10-14T08:21:45.002Z"
+      },
+      "lastOutcomeCode": "completed",
+      "completedAt": "2026-10-14T08:21:37.091Z"
+    },
+    "spawn-next": {
+      "class": "best-effort",
+      "phase": "deferred-best-effort",
+      "status": "completed",
+      "attempts": 1,
+      "idempotencyKey": "e79f520a61cc95b90bd99f515c7b280d80a5fc78bf064bb576ce50aae04c4832",
+      "payload": {
+        "transcriptPath": "/Users/FarizsMBP/.claude/projects/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d.jsonl",
+        "cwd": "/Users/FarizsMBP/Documents/financially",
+        "reason": "other",
+        "input": {
+          "session_id": "834fe407-1296-4d2e-882a-e6d94c8c091d",
+          "transcript_path": "/Users/FarizsMBP/.claude/projects/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d.jsonl",
+          "cwd": "/Users/FarizsMBP/Documents/financially",
+          "scratchpad_dir": "/private/tmp/claude-501/-Users-FarizsMBP-Documents-financially/834fe407-1296-4d2e-882a-e6d94c8c091d/scratchpad",
+          "prompt_id": "4b4d0b9e-500a-4214-ba46-37bafad2d09a",
+          "hook_event_name": "SessionEnd",
+          "reason": "other"
+        },
+        "initialTeamNames": [],
+        "openClawRouting": {}
+      },
+      "budgetMs": 2000,
+      "claimedAt": "2026-10-14T08:21:37.112Z",
+      "runner": {
+        "attempt": 1,
+        "runnerNonce": "71c8f180-b3de-4206-95a5-0383be2b17d1",
+        "phase": "terminal",
+        "deadlineAt": "2026-10-14T08:21:45.002Z"
+      },
+      "lastOutcomeCode": "completed",
+      "completedAt": "2026-10-14T08:21:37.367Z"
+    }
+  },
+  "owner": null,
+  "phase": "complete",
+  "recoverableFailure": {
+    "reason": "actions-settled",
+    "releasedAt": "2026-10-14T08:21:37.386Z",
+    "ownerNonce": "788a2f8e-ba95-4068-ab7f-eed147c3e7d4"
+  },
+  "completion": {
+    "completedAt": "2026-10-14T08:21:37.386Z",
+    "terminalDigest": "ccd3febe419dafbc3b890977bed8dcc2f86daf27076e1c7e5cd3052e6d5cec23",
+    "terminalRevision": 60
+  }
+}

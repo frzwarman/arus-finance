@@ -7,6 +7,24 @@
       "attempts": 0,
       "retryAt": "2026-10-14T06:19:59.745Z",
       "acknowledgedAt": "2026-10-14T06:20:31.670Z"
+    },
+    {
+      "sessionId": "834fe407-1296-4d2e-882a-e6d94c8c091d",
+      "attempts": 0,
+      "retryAt": "2026-10-14T08:21:05.027Z",
+      "acknowledgedAt": "2026-10-14T08:21:37.421Z"
+    },
+    {
+      "sessionId": "37d99d7b-74e3-4101-8adb-9f956676e674",
+      "attempts": 0,
+      "retryAt": "2026-10-14T08:21:05.319Z",
+      "acknowledgedAt": "2026-10-14T08:21:37.704Z"
+    },
+    {
+      "sessionId": "ac609e9c-6c28-48c7-96b2-7f5f07a46ec5",
+      "attempts": 0,
+      "retryAt": "2026-10-14T14:47:08.544Z",
+      "acknowledgedAt": "2026-10-14T14:47:40.519Z"
     }
   ]
 }

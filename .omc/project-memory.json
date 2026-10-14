@@ -237,6 +237,12 @@
       "accessCount": 3,
       "lastAccessed": 1791959624231,
       "type": "file"
+    },
+    {
+      "path": "src/features/settings/SettingsPage.tsx",
+      "accessCount": 3,
+      "lastAccessed": 1791989346684,
+      "type": "file"
     }
   ],
   "userDirectives": []
