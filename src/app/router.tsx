@@ -1,37 +1,60 @@
-import type { ReactNode } from 'react'
+import { Suspense, lazy } from 'react'
+import { toast } from 'sonner'
 import {
   Link,
   Outlet,
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   useParams,
+  type RouteComponent,
 } from '@tanstack/react-router'
 import { AppShell } from '@/app/AppShell'
 import { MonthProvider } from '@/app/month'
 import { AccountsPage } from '@/features/accounts/AccountsPage'
 import { Button } from '@/components/ui/button'
+import { ErrorState, Skeleton } from '@/components/ui/feedback'
+import { PageHeader } from '@/components/ui/page'
 import {
   AccessErrorScreen,
   AuthPanel,
   AuthShell,
   EmailNotVerifiedScreen,
   LoadingScreen,
-  NotConfiguredScreen,
+  SampleOnlyScreen,
+  SignInOffScreen,
   SignInScreen,
 } from '@/features/auth/screens'
 import { useSession, useWorkspace } from '@/features/auth/session'
 import { BudgetsPage } from '@/features/budgets/BudgetsPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
-import { ReportsPage } from '@/features/reports/ReportsPage'
 import { CategoriesPage } from '@/features/settings/CategoriesPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { WorkspacesPage } from '@/features/settings/WorkspacesPage'
 import { TransactionsPage } from '@/features/transactions/TransactionsPage'
 import { InvitePage } from '@/features/workspaces/InvitePage'
+import { isDemo } from '@/lib/demo'
 import { isConfigured } from '@/lib/supabase'
 
-const rootRoute = createRootRoute({ component: Outlet })
+/** Only in the sample household, so a normal visit never fetches it. */
+const SampleBar = lazy(() => import('@/app/SampleBar'))
+
+const rootRoute = createRootRoute({
+  component: () => (
+    <>
+      {isDemo ? (
+        <Suspense fallback={<div className="bg-ink dark:bg-surface-sunken sticky top-0 z-40 h-(--bar)" />}>
+          <SampleBar />
+        </Suspense>
+      ) : null}
+      <Outlet />
+    </>
+  ),
+})
+
+/** Nobody can sign in at this address: there is no database behind it. */
+const sampleOnly = !isConfigured && !isDemo
 
 /**
  * The access gate. A session gets past this once `bootstrap_me()` reports the
@@ -42,8 +65,9 @@ function Gate() {
   const { userId, approved, loading, error } = useSession()
   const { loading: workspacesLoading, workspaces } = useWorkspace()
 
-  if (!isConfigured) return <NotConfiguredScreen />
-  if (loading) return <LoadingScreen label="Signing you in" />
+  if (sampleOnly) return <SampleOnlyScreen />
+  if (loading) return <LoadingScreen label={isDemo ? 'Opening the sample household' : 'Signing you in'} />
+  if (error && !userId) throw error
   if (!userId) return <SignInScreen />
   if (error) return <AccessErrorScreen error={error} />
   if (approved !== true) return <EmailNotVerifiedScreen />
@@ -65,16 +89,35 @@ function Gate() {
 
 const appRoute = createRoute({ getParentRoute: () => rootRoute, id: 'app', component: Gate })
 
-function route<P extends string>(path: P, component: () => ReactNode) {
-  return createRoute({ getParentRoute: () => appRoute, path, component })
+function route<P extends string>(path: P, component: RouteComponent, pendingComponent?: RouteComponent) {
+  return createRoute({ getParentRoute: () => appRoute, path, component, pendingComponent, pendingMs: 150 })
 }
+
+function ReportsPending() {
+  return (
+    <div className="space-y-6" role="status" aria-label="Loading reports">
+      <PageHeader title="Reports" />
+      <Skeleton className="h-96 rounded-card" />
+    </div>
+  )
+}
+
+/**
+ * The chart library is a quarter of the app's script, and only Reports draws
+ * with it. The error gets our own words, because at its own the router reloads
+ * the page, and without a connection the whole app would be gone.
+ */
+const reportsPage = () =>
+  import('@/features/reports/ReportsPage').catch((cause: unknown) => {
+    throw new Error('Reports did not arrive.', { cause })
+  })
 
 const inviteRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/invite/$token',
   component: function InviteRoute() {
     const { token } = useParams({ from: '/invite/$token' })
-    if (!isConfigured) return <NotConfiguredScreen />
+    if (sampleOnly) return <SignInOffScreen />
     return <InvitePage token={token} />
   },
 })
@@ -83,10 +126,17 @@ export const routeTree = rootRoute.addChildren([
   inviteRoute,
   appRoute.addChildren([
     route('/', DashboardPage),
-    route('/transactions', TransactionsPage),
+    createRoute({
+      getParentRoute: () => appRoute,
+      path: '/transactions',
+      component: TransactionsPage,
+      // One category of the month: where the rows of Home's river lead.
+      validateSearch: ({ category }: Record<string, unknown>): { category?: string } =>
+        typeof category === 'string' ? { category } : {},
+    }),
     route('/accounts', AccountsPage),
     route('/budgets', BudgetsPage),
-    route('/reports', ReportsPage),
+    route('/reports', lazyRouteComponent(reportsPage, 'ReportsPage'), ReportsPending),
     route('/settings', SettingsPage),
     route('/settings/categories', CategoriesPage),
     route('/settings/workspaces', WorkspacesPage),
@@ -95,9 +145,22 @@ export const routeTree = rootRoute.addChildren([
 
 export const router = createRouter({
   routeTree,
+  basepath: isDemo ? '/demo' : '/',
   defaultPreload: 'intent',
+  defaultErrorComponent: PageError,
   defaultNotFoundComponent: NotFound,
 })
+
+/** A page that did not load or broke while it was drawn. What is around it stays. */
+function PageError() {
+  // Only a page load fetches the file again, and without a connection that would take the whole app away.
+  const again = () => void fetch('/').then(() => location.reload(), () => toast.error('Still no connection'))
+  return (
+    <div className="mx-auto w-full max-w-xl p-4">
+      <ErrorState title="This page did not load" message="Check your connection, then try again." onRetry={again} />
+    </div>
+  )
+}
 
 function NotFound() {
   return (

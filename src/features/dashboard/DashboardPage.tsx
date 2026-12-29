@@ -1,10 +1,10 @@
 import { Link } from '@tanstack/react-router'
-import { animate, useReducedMotion } from 'motion/react'
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, Eye, EyeOff } from 'lucide-react'
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { ChevronDown, Eye, EyeOff } from 'lucide-react'
+import { type ReactNode, useMemo, useState } from 'react'
 import { useAddTransaction } from '@/app/add'
 import { MonthSelector, WorkspaceMenu } from '@/app/AppShell'
 import { useMonth } from '@/app/month'
+import { RunningMoney, TYPE_META } from '@/components/money'
 import { WaveMark } from '@/components/wave-mark'
 import { Avatar } from '@/components/ui/avatar'
 import { Waves } from '@/components/waves'
@@ -23,6 +23,7 @@ import {
   type TxFilters,
 } from '@/features/transactions/api'
 import { loggingStreak } from '@/features/transactions/streak'
+import { usePeople } from '@/features/workspaces/api'
 import { formatMonth, monthRange, startOfMonth, todayInJakarta } from '@/lib/dates'
 import { messageFor } from '@/lib/errors'
 import { formatIDR } from '@/lib/money'
@@ -31,10 +32,10 @@ import type { TransactionType } from '@/types/database'
 import {
   AccountsCard,
   BudgetsPreview,
+  FlowCard,
   Insights,
   RecentActivity,
   ServiceGrid,
-  WhereItWent,
 } from './HomeSections'
 import { Onboarding } from './Onboarding'
 
@@ -46,7 +47,7 @@ const AVATAR = 'size-16 text-xl font-extrabold ring-[3px] ring-white/85'
 export function DashboardPage() {
   const { active, canWrite } = useWorkspace()
   const { userId, email } = useSession()
-  const { month } = useMonth()
+  const { month, isCurrent, when } = useMonth()
   const workspaceId = active?.id ?? ''
   const range = monthRange(month)
 
@@ -72,6 +73,8 @@ export function DashboardPage() {
   const profile = useProfile(userId ?? '')
   const days = useLoggingDays(workspaceId)
   const streak = days.data ? loggingStreak(days.data, todayInJakarta()) : undefined
+  const people = usePeople(workspaceId)
+  const monthName = formatMonth(month)
   const pastMonth = month < startOfMonth(todayInJakarta())
 
   const netWorth = (accounts.data ?? []).reduce((sum, a) => sum + a.balance, 0)
@@ -119,37 +122,51 @@ export function DashboardPage() {
         balance={accounts.isPending ? undefined : netWorth}
         income={income}
         expense={expense}
+        thisMonth={isCurrent}
       />
 
       <ServiceGrid />
 
-      <Insights
-        spending={spending.data}
-        budgets={budgets.data}
-        income={income}
-        expense={expense}
-        categories={categoryById}
-        loading={spending.isPending || budgets.isPending || totals.isPending}
-        streak={streak}
-        closedMonth={pastMonth ? formatMonth(month) : null}
-      />
-
-      <div className="grid items-start gap-6 lg:grid-cols-[1.3fr_1fr]">
-        <RecentActivity
-          rows={recent.data?.rows}
-          loading={recent.isPending}
-          categories={categoryById}
-          accountName={accountName}
-        />
-        <div className="space-y-6">
-          <WhereItWent spending={spending.data} loading={spending.isPending} categories={categoryById} />
+      {/* Two columns on a wide screen, so the river is there without scrolling. On a phone they are one list, and the river comes first. */}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <div className="contents lg:block lg:space-y-6">
+          <Insights
+            spending={spending.data}
+            budgets={budgets.data}
+            income={income}
+            expense={expense}
+            categories={categoryById}
+            loading={spending.isPending || budgets.isPending || totals.isPending}
+            streak={streak}
+            closedMonth={pastMonth ? monthName : null}
+            when={when}
+          />
+          <RecentActivity
+            rows={recent.data?.rows}
+            loading={recent.isPending}
+            categories={categoryById}
+            accountName={accountName}
+            people={people}
+            when={when}
+            canWrite={canWrite}
+          />
+          <AccountsCard accounts={accounts.data} />
+        </div>
+        <div className="contents lg:block lg:space-y-6">
+          <FlowCard
+            className="max-lg:order-first"
+            income={income}
+            spending={spending}
+            categories={categoryById}
+            monthName={monthName}
+          />
           <BudgetsPreview
             budgets={budgets.data}
             loading={budgets.isPending}
             categories={categoryById}
             canWrite={canWrite}
+            monthName={monthName}
           />
-          <AccountsCard accounts={accounts.data} />
         </div>
       </div>
     </div>
@@ -178,7 +195,7 @@ function HomeBand({
           <p className="text-sm font-semibold text-white/85">Hi, {firstName}</p>
           <h1 className="mt-0.5 text-[1.75rem] leading-tight text-white">
             <WorkspaceMenu>
-              <button type="button" className="pressable -ml-1 inline-flex items-center gap-1 rounded-full px-1 text-left">
+              <button type="button" className="pressable relative -ml-1 inline-flex items-center gap-1 rounded-full px-1 text-left before:absolute before:-inset-1.5">
                 <span className="truncate">{workspaceName}</span>
                 <ChevronDown className="size-5 shrink-0 opacity-80" strokeWidth={2.6} aria-hidden />
               </button>
@@ -230,14 +247,19 @@ function Masked() {
   )
 }
 
+let counted = false
+const hasCounted = () => void (counted = true)
+
 function WalletCard({
   balance,
   income,
   expense,
+  thisMonth,
 }: {
   balance: number | undefined
   income: number | undefined
   expense: number | undefined
+  thisMonth: boolean
 }) {
   const [hidden, toggleHidden] = useHiddenAmounts()
   const add = useAddTransaction()
@@ -252,7 +274,7 @@ function WalletCard({
               type="button"
               onClick={toggleHidden}
               aria-label={hidden ? 'Show balance' : 'Hide balance'}
-              className="pressable text-ink-faint hover:text-ink grid size-8 place-items-center rounded-full"
+              className="pressable text-ink-faint hover:text-ink relative grid size-8 place-items-center rounded-full before:absolute before:-inset-1.5"
             >
               {hidden ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
             </button>
@@ -263,12 +285,13 @@ function WalletCard({
             ) : hidden ? (
               <Masked />
             ) : (
-              <CountUp value={balance} />
+              // It counts up the first time in a session. After that it only runs when it changes.
+              <RunningMoney value={balance} from={counted ? balance : balance * 0.6} onDone={hasCounted} />
             )}
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 lg:flex">
-            <Flow label="In this month" value={income} hidden={hidden} type="income" />
-            <Flow label="Out this month" value={expense} hidden={hidden} type="expense" />
+            <Flow label={thisMonth ? 'In this month' : 'Came in'} value={income} hidden={hidden} type="income" />
+            <Flow label={thisMonth ? 'Out this month' : 'Went out'} value={expense} hidden={hidden} type="expense" />
           </div>
         </div>
 
@@ -284,12 +307,6 @@ function WalletCard({
   )
 }
 
-const FLOW_META = {
-  income: { icon: ArrowDownLeft, tile: 'bg-income-soft text-income', sign: '+' },
-  expense: { icon: ArrowUpRight, tile: 'bg-expense-soft text-expense', sign: '−' },
-  transfer: { icon: ArrowLeftRight, tile: 'bg-transfer-soft text-transfer', sign: '' },
-} as const
-
 function Flow({
   label,
   value,
@@ -301,19 +318,17 @@ function Flow({
   hidden: boolean
   type: 'income' | 'expense'
 }) {
-  const meta = FLOW_META[type]
+  const meta = TYPE_META[type]
   return (
-    <div className="bg-surface-sunken flex min-w-0 items-center gap-2 rounded-tile p-2 pr-2.5">
-      <span className={cn('grid size-7 shrink-0 place-items-center rounded-lg', meta.tile)} aria-hidden>
-        <meta.icon className="size-4" strokeWidth={2.6} />
-      </span>
-      <div className="min-w-0">
-        <p className="text-ink-soft text-xs font-semibold">{label}</p>
-        {/* Never truncated: a cut-off amount is a wrong amount. */}
-        <p className="text-ink tnum text-[0.8125rem] leading-tight font-extrabold">
-          {value === undefined ? '…' : hidden ? <Masked /> : `${meta.sign}${formatIDR(value)}`}
-        </p>
-      </div>
+    <div className="bg-surface-sunken min-w-0 rounded-tile px-3 py-2">
+      <p className="text-ink-soft flex items-center gap-1 text-xs font-semibold">
+        <meta.icon className={cn('size-3.5 shrink-0', meta.text)} strokeWidth={2.8} aria-hidden />
+        {label}
+      </p>
+      {/* Never truncated: a cut-off amount is a wrong amount. So it gets the full width. */}
+      <p className="text-ink tnum mt-0.5 text-[0.8125rem] leading-tight font-extrabold lg:text-sm">
+        {value === undefined ? '…' : hidden ? <Masked /> : `${type === 'income' ? '+' : '−'}${formatIDR(value)}`}
+      </p>
     </div>
   )
 }
@@ -336,41 +351,8 @@ function QuickAction({
       aria-label={`Add ${label.toLowerCase()}`}
       className="pressable flex flex-col items-center gap-1.5 rounded-tile py-1"
     >
-      <IconTile icon={FLOW_META[type].icon} tone={ACTION_TONE[type]} />
+      <IconTile icon={TYPE_META[type].icon} tone={ACTION_TONE[type]} />
       <span className="text-ink text-xs font-bold">{label}</span>
     </button>
   )
-}
-
-/**
- * The balance counts up the first time it is shown in a session, then never
- * again: on every return to Home it would just be a delay. Writes the text
- * straight into the node so React does not re-render sixty times a second.
- */
-let counted = false
-
-function CountUp({ value }: { value: number }) {
-  const ref = useRef<HTMLSpanElement>(null)
-  const reduce = useReducedMotion()
-
-  useEffect(() => {
-    const node = ref.current
-    if (!node) return
-    if (counted || reduce) {
-      node.textContent = formatIDR(value)
-      return
-    }
-    const controls = animate(Math.round(value * 0.6), value, {
-      duration: 0.9,
-      ease: [0.23, 1, 0.32, 1],
-      onUpdate: (v) => (node.textContent = formatIDR(Math.round(v))),
-      onComplete: () => (counted = true),
-    })
-    return () => {
-      controls.stop()
-      node.textContent = formatIDR(value)
-    }
-  }, [value, reduce])
-
-  return <span ref={ref}>{formatIDR(value)}</span>
 }

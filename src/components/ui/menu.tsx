@@ -10,6 +10,7 @@ export function MenuContent({ className, ...props }: ComponentProps<typeof Dropd
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
         sideOffset={6}
+        collisionPadding={8}
         className={cn(
           'panel-float dialog-pop z-50 min-w-52 overflow-hidden rounded-tile border p-1.5 ' +
             'origin-(--radix-dropdown-menu-content-transform-origin)',
@@ -66,7 +67,7 @@ export function MenuRadioItem({
     >
       <span className="absolute left-3 flex size-2 items-center justify-center">
         <DropdownMenuPrimitive.ItemIndicator>
-          <span className="bg-accent size-2 rounded-full" />
+          <span className="bg-accent block size-2 rounded-full" />
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {children}

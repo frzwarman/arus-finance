@@ -1,9 +1,28 @@
-# Arus — see where your money flows
+# Arus
 
-A private finance-management app for a household or a small group of invited
-people. Track cash, bank and e-wallet accounts, record income, expenses and
-transfers, set monthly budgets, and read it all back on Home and in
-reports. Amounts are whole Indonesian rupiah; reporting dates are resolved in
+<a href="https://arus.farizwarman.id/demo">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/river-dark.webp" />
+    <img src="docs/river-light.webp" alt="See where your money flows. The income of March, Rp 47.000.000, as one green river that parts into Bills, Transport, Groceries, Education, everything else, and what was kept." />
+  </picture>
+</a>
+
+**[Look around a sample household](https://arus.farizwarman.id/demo)**: the
+whole app with a year of made-up transactions. It runs in your browser alone. There is no
+account and no server behind it, and a reload starts over.
+
+Arus shows a month of money as one river that parts into the places it went.
+A household keeps it together: every entry carries the face of whoever wrote it
+down, its history says who changed what, and each person can do only what
+their role allows. There is no application server, so those rules live in the
+database itself, where [real Postgres tests](#running-the-tests) hold them.
+
+That address is the sample and nothing else: nobody can sign in there. With
+[a database of your own](#setup) the same code is the whole app, with Google
+sign-in, shared workspaces and invitations.
+
+Accounts can be cash, banks and e-wallets; there are monthly budgets, reports and
+exports. Amounts are whole Indonesian rupiah, and dates are resolved in
 Asia/Jakarta.
 
 Arus is **not** a bank, a payment processor, an investment adviser or an
@@ -16,8 +35,8 @@ Arus wave mark flows across the header every few seconds, and logging streaks
 get a small celebration. Light, dark and system themes (it follows the phone
 until you choose), Plus Jakarta Sans, short Motion transitions that stop when
 the operating system asks for reduced motion, and a layout that works from a
-360px phone upwards. Every asset is SVG drawn in the repo; nothing is loaded
-from a third party except the font.
+360px phone upwards. Every picture in the interface is SVG drawn in the repo;
+nothing is loaded from a third party except the font.
 
 ---
 
@@ -82,6 +101,8 @@ src/
   components/ui vendored shadcn-style primitives (button, dialog, field, ...)
   features/     auth, accounts, transactions, categories, budgets,
                 reports, dashboard, settings, workspaces
+  demo/         the sample household: made-up data and an in-memory stand-in
+                for Supabase, loaded only when somebody opens /demo
   lib/          money, dates, csv, errors, supabase client
   types/        database.ts -- generated from the schema
 supabase/migrations/  schema -> security (RLS + grants) -> RPCs -> guards
@@ -100,6 +121,12 @@ exports `NODE_ENV=production`, dev dependencies are skipped — run
 
 ```bash
 npm install
+npm run dev                    # the sample household, no database needed
+```
+
+For the whole app, give it a [Supabase](https://supabase.com) project of your own:
+
+```bash
 cp .env.example .env.local     # then fill in the two values
 npm run dev
 ```
@@ -287,9 +314,14 @@ local devDependency, so there is nothing to install globally.
    purpose and RLS is what protects the data. A service-role key in a `VITE_*`
    variable would hand every visitor the database; never put one there.
 
-   Set both, or set neither. A variable that exists but is empty builds a
-   bundle that throws `supabaseUrl is required` and renders a blank page,
-   instead of the setup screen you get when they are absent.
+   Without the first two, or with both empty, the build is the sample
+   household and nothing else: one button on the first page, no sign-in, and
+   no request to any database. A variable in the shell wins over the file,
+   also an empty one, so that build needs no change to a filled-in `.env`:
+
+   ```bash
+   VITE_SUPABASE_URL= VITE_SUPABASE_ANON_KEY= npm run build
+   ```
 3. Build once, then upload:
 
    ```bash
@@ -341,7 +373,7 @@ depending on them.
 Deployment moved from Pages to Workers Static Assets, so the Pages build-minute
 and per-deployment figures that used to be quoted here no longer apply, and the
 Workers ones were not re-checked. Read Cloudflare's Workers pricing page before
-depending on any of them. The bundle is five files, which is nowhere near any
+depending on any of them. The build is under twenty files, which is nowhere near any
 per-deployment cap on either product.
 
 What this means in practice for a 2–10 person household:
@@ -575,4 +607,3 @@ integrations, multi-currency, and offline support. Adding one means adding a
 migration, its policies, and its authorization tests — not just a screen.
 
 Third-party analytics is not installed, by design.
-# arus-finance

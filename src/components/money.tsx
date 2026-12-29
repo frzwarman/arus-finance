@@ -1,4 +1,6 @@
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, type LucideIcon } from 'lucide-react'
+import { animate, useReducedMotion } from 'motion/react'
+import { useLayoutEffect, useRef } from 'react'
 import { formatCompact, formatIDR, formatSigned, toMoney } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import type { TransactionType } from '@/types/database'
@@ -30,6 +32,46 @@ export function Money({
   return (
     <span className={cn('tnum', className)}>
       {compact ? `Rp${formatCompact(amount)}` : formatIDR(amount)}
+    </span>
+  )
+}
+
+/**
+ * A rupiah figure that runs to its next value instead of jumping there, in
+ * step with the river (--swell in index.css). Writes the text straight into
+ * the node, so React does not render sixty times a second.
+ */
+export function RunningMoney({
+  value,
+  from = value,
+  onDone,
+  className,
+}: {
+  value: number
+  /** Where the first run starts; it starts at the value itself without it. */
+  from?: number
+  onDone?: () => void
+  className?: string
+}) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const shown = useRef(from)
+  const still = useReducedMotion()
+
+  useLayoutEffect(() => {
+    const node = ref.current!
+    const show = (amount: number) => {
+      shown.current = amount
+      node.textContent = formatIDR(Math.round(amount))
+    }
+    if (still || shown.current === value) return show(value)
+    show(shown.current)
+    const run = animate(shown.current, value, { duration: 1.1, ease: [0.45, 0, 0.2, 1], onUpdate: show, onComplete: onDone })
+    return () => run.stop()
+  }, [value, still, onDone])
+
+  return (
+    <span ref={ref} className={cn('tnum', className)}>
+      {formatIDR(value)}
     </span>
   )
 }

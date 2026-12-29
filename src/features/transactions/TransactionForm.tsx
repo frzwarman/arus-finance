@@ -80,7 +80,7 @@ export function TransactionForm({
   /** Pre-selects the type, e.g. from the Home quick actions. */
   defaultType?: TransactionType
   /** Called on cancel and on save; a new entry passes its date along. */
-  onDone: (createdOn?: string) => void
+  onDone: (created?: TransactionInput) => void
 }) {
   const create = useCreateTransaction(workspaceId, userId)
   const update = useUpdateTransaction(workspaceId)
@@ -155,7 +155,7 @@ export function TransactionForm({
       } else {
         await create.mutateAsync({ input, clientRequestId: requestId.current })
         requestId.current = crypto.randomUUID()
-        onDone(input.occurred_on)
+        onDone(input)
         return
       }
       onDone()
@@ -216,7 +216,7 @@ export function TransactionForm({
                   role="group"
                   aria-labelledby={labelId}
                   aria-describedby={p['aria-describedby']}
-                  className="grid grid-cols-4 gap-2"
+                  className="grid grid-cols-3 gap-2 sm:grid-cols-4"
                 >
                   {relevantCategories.map((c) => {
                     const visual = categoryVisual(c)
@@ -233,7 +233,7 @@ export function TransactionForm({
                         )}
                       >
                         <IconTile icon={visual.icon} tone={visual.tone} color={visual.color} size="sm" />
-                        <span className="text-ink line-clamp-2 w-full text-center text-[11px] leading-tight font-bold break-words hyphens-auto">
+                        <span className="text-ink line-clamp-2 w-full text-center text-xs leading-tight font-bold break-words">
                           {c.name}
                         </span>
                       </button>
@@ -307,8 +307,9 @@ export function TransactionForm({
         </p>
       ) : null}
 
-      {/* Pinned to the bottom of the sheet so the action never scrolls away. */}
-      <div className="bg-surface-raised border-line sticky bottom-0 -mx-4 flex gap-2 border-t px-4 pt-3 sm:-mx-5 sm:px-5">
+      {/* Pinned to the bottom of the sheet so the action never scrolls away. The solid
+          shadow covers the sheet's own padding, where the form would show through. */}
+      <div className="bg-surface-raised border-line shadow-[0_2.5rem_0_var(--color-surface-raised)] sticky bottom-0 -mx-4 flex gap-2 border-t px-4 pt-3 sm:-mx-5 sm:px-5">
         <Button type="button" variant="ghost" onClick={() => onDone()} disabled={busy}>
           Cancel
         </Button>

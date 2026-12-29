@@ -7,6 +7,17 @@
     <meta name="description" content="Arus - see where your money flows. A private budgeting and expense tracker." />
     <meta name="robots" content="noindex, nofollow" />
     <title>Arus - see where your money flows</title>
+    <!-- What a shared link looks like. Previews need the full address of the picture. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Arus" />
+    <meta property="og:title" content="See where your money flows" />
+    <meta property="og:description" content="A year of money as one river, month by month. Look around a sample household, no account needed." />
+    <meta property="og:url" content="https://arus.farizwarman.id/" />
+    <meta property="og:image" content="https://arus.farizwarman.id/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A green river of income that parts into six coloured currents: Bills, Transport, Groceries, Education, everything else, and Kept." />
+    <meta name="twitter:card" content="summary_large_image" />
     <!-- The browser chrome colour follows the app's own theme (it defaults to
          the OS): one tag, kept in sync by theme.tsx. -->
     <meta name="theme-color" content="#f2f7f4" />
@@ -38,10 +49,65 @@
           document.querySelector('meta[name="theme-color"]').setAttribute('content', '#08100d')
         }
       } catch (_) {}
+      // A stranger: no session kept in this browser, none arriving in the
+      // address. Decides what #root shows until the app is here.
+      var known = /^\/(demo|invite)\b|[?&#](code|error|access_token)=/i.test(
+        location.pathname + location.search + location.hash,
+      )
+      try {
+        known = known || localStorage.getItem('arus.auth') !== null
+      } catch (_) {}
+      if (!known) document.documentElement.dataset.door = ''
     </script>
   </head>
   <body class="h-full">
-    <div id="root" class="h-full"></div>
+    <div id="root" class="h-full">
+      <!-- Drawn before the script arrives, then replaced by the app. A stranger
+           sees the top of the first page as FrontPage draws it, everybody else
+           the mark of LoadingScreen. tests/unit/door.test.tsx keeps them equal. -->
+      <main class="relative hidden min-h-dvh flex-col overflow-hidden in-data-door:flex lg:min-h-[max(100dvh,44rem)] lg:px-18 lg:pb-10">
+        <div class="relative px-5 pt-3.5 pb-2.5 lg:contents">
+          <div class="band absolute inset-0 rounded-br-[2.5rem] lg:bottom-auto lg:h-[31%] lg:rounded-none">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="text-surface absolute -bottom-px hidden h-2/5 w-full lg:block" aria-hidden="true">
+              <path d="M0 100V74C16 74 24 98 42 62C58 28 80 74 100 12V100Z" fill="currentColor" />
+            </svg>
+          </div>
+          <div class="relative z-10 mx-auto w-full max-w-xl lg:mx-0 lg:max-w-none lg:pt-6">
+            <div class="flex items-center gap-2.5">
+              <span class="grid size-9 place-items-center rounded-xl bg-white/15">
+                <svg viewBox="0 0 32 32" class="size-6" aria-hidden="true">
+                  <path d="M6 20c4-6 6 2 10-4s6 2 10-4" stroke="white" stroke-width="3" stroke-linecap="round" fill="none" />
+                </svg>
+              </span>
+              <span class="text-lg font-extrabold tracking-tight text-white" translate="no">Arus</span>
+            </div>
+            <h1 class="mt-2.5 mb-3 text-[2.625rem] leading-[1.02] tracking-[-0.035em] text-white lg:mt-6 lg:text-[clamp(3.25rem,5.3vw,6.5rem)] lg:leading-none">See where your money flows</h1>
+          </div>
+          <div class="lg:hidden">
+            <p class="lg:text-ink-soft relative z-10 mx-auto w-full max-w-xl text-sm font-semibold text-white lg:mx-0 lg:mt-auto lg:text-base">
+              Sample income in <b class="lg:text-ink font-extrabold">January</b>
+              <span class="tnum lg:text-ink mt-1 block text-[2rem] leading-none font-extrabold tracking-[-0.035em] lg:mt-0 lg:text-[clamp(2.25rem,3.4vw,4.25rem)]">Rp&nbsp;23.500.000</span>
+            </p>
+          </div>
+        </div>
+      </main>
+      <div class="grid min-h-dvh place-items-center in-data-door:hidden">
+        <svg viewBox="0 0 64 40" class="text-accent-strong h-auto w-24 shrink-0 overflow-visible" aria-hidden="true">
+          <linearGradient id="fade" x1="0" x2="1">
+            <stop offset="0" stop-color="white" stop-opacity="0" />
+            <stop offset="0.22" stop-color="white" />
+            <stop offset="0.78" stop-color="white" />
+            <stop offset="1" stop-color="white" stop-opacity="0" />
+          </linearGradient>
+          <mask id="mask"><rect width="64" height="40" fill="url(#fade)" /></mask>
+          <g mask="url(#mask)" fill="none" stroke="currentColor" stroke-linecap="round">
+            <path d="M-32 11Q-24 8.4 -16 11T0 11T16 11T32 11T48 11T64 11T80 11T96 11" stroke-width="2" stroke-opacity="0.35" />
+            <path d="M-32 20Q-24 16.6 -16 20T0 20T16 20T32 20T48 20T64 20T80 20T96 20" stroke-width="2.5" stroke-opacity="0.6" />
+            <path d="M-32 29Q-24 25 -16 29T0 29T16 29T32 29T48 29T64 29T80 29T96 29" stroke-width="3" />
+          </g>
+        </svg>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

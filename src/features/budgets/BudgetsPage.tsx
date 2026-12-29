@@ -249,13 +249,13 @@ function Ring({ pct, tone, label }: { pct: number; tone: BudgetState; label: str
             strokeDasharray={CIRCUMFERENCE}
             strokeDashoffset={CIRCUMFERENCE * (1 - filled)}
             transform="rotate(-90 48 48)"
-            className={cn('ease-swift transition-[stroke-dashoffset] duration-500', STATE_LOOK[tone].ring)}
+            className={cn('animate-sweep', STATE_LOOK[tone].ring)}
           />
         ) : null}
       </svg>
       <span className="relative text-center">
         <span className="text-ink tnum block text-xl leading-none font-extrabold">{pct}%</span>
-        <span className="text-ink-soft mt-1 block text-[11px] leading-none font-semibold">spent</span>
+        <span className="text-ink-soft mt-1 block text-xs leading-none font-semibold">spent</span>
       </span>
     </div>
   )
@@ -406,7 +406,7 @@ function BudgetForm({
   if (!budget && available.length === 0) {
     return (
       <p className="text-ink-soft text-sm">
-        Every expense category already has a budget this month. Edit one instead.
+        Every expense category already has a budget for {formatMonth(month)}. Edit one instead.
       </p>
     )
   }

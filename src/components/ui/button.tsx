@@ -4,6 +4,9 @@ import { Loader2 } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
 
+/** A 36px control that still gives a finger 44px to hit. */
+export const REACH = 'relative before:absolute before:-inset-1'
+
 const button = cva(
   'inline-flex items-center justify-center gap-2 rounded-full font-bold ' +
     'transition-[background-color,color,transform,box-shadow] duration-150 ease-swift ' +
@@ -21,11 +24,11 @@ const button = cva(
         link: 'text-accent-ink underline underline-offset-4 hover:text-accent-strong',
       },
       size: {
-        sm: 'h-9 px-4 text-sm',
+        sm: `h-9 px-4 text-sm ${REACH}`,
         md: 'h-11 px-5 text-sm',
         lg: 'h-12 px-6 text-base',
         icon: 'size-11 p-0',
-        iconSm: 'size-9 p-0',
+        iconSm: `size-9 shrink-0 p-0 ${REACH}`,
       },
     },
     defaultVariants: { variant: 'secondary', size: 'md' },

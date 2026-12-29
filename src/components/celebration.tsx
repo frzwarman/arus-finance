@@ -50,7 +50,7 @@ export function Celebration({
               type="button"
               tabIndex={-1}
               onClick={onDone}
-              className="panel-float pointer-events-auto absolute inset-x-4 top-4 mx-auto flex max-w-sm items-center gap-3 rounded-card border p-4 text-left"
+              className="panel-float pointer-events-auto absolute inset-x-4 top-[calc(var(--bar)+1rem)] mx-auto flex max-w-sm items-center gap-3 rounded-card border p-4 text-left"
               initial={reduce ? { opacity: 0 } : { opacity: 0, y: -24, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: reduce ? 0 : -12, transition: { duration: 0.18 } }}

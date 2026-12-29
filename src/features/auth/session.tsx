@@ -11,10 +11,22 @@ import {
   type ReactNode,
 } from 'react'
 import { cancelWorkspace, clearSensitiveCache, qk } from '@/app/query'
+import { HOME, isDemo, leaveDemo } from '@/lib/demo'
 import { redirectTarget, supabase } from '@/lib/supabase'
 import type { MemberRole, Workspace } from '@/types/database'
 
 const ACTIVE_WORKSPACE_KEY = 'arus.workspace'
+
+/** Which workspace opens next time. The sample writes nothing: this may be somebody's real choice. */
+function remember(id: string | null) {
+  if (isDemo) return
+  try {
+    if (id) localStorage.setItem(ACTIVE_WORKSPACE_KEY, id)
+    else localStorage.removeItem(ACTIVE_WORKSPACE_KEY)
+  } catch {
+    /* private mode */
+  }
+}
 
 export type WorkspaceMembership = Workspace & { role: MemberRole }
 
@@ -75,17 +87,27 @@ export async function signInWithGoogle(next?: string): Promise<void> {
 export function SessionProvider({ children }: { children: ReactNode }) {
   const client = useQueryClient()
   const [session, setSession] = useState<Session | null>(null)
-  const [ready, setReady] = useState(false)
+  // For a stranger there is nothing to wait for, and index.html already shows the headline.
+  const [ready, setReady] = useState('door' in document.documentElement.dataset)
+  const [failed, setFailed] = useState<unknown>(null)
   const previousUser = useRef<string | null>(null)
 
   useEffect(() => {
     let alive = true
-    void supabase.auth.getSession().then(({ data }) => {
-      if (!alive) return
-      setSession(data.session)
-      previousUser.current = data.session?.user.id ?? null
-      setReady(true)
-    })
+    void supabase.auth.getSession().then(
+      ({ data }) => {
+        if (!alive) return
+        setSession(data.session)
+        previousUser.current = data.session?.user.id ?? null
+        setReady(true)
+      },
+      // In the sample: its files did not arrive. Without this it would say "Signing you in" for ever.
+      (error: unknown) => {
+        if (!alive) return
+        setFailed(error)
+        setReady(true)
+      },
+    )
 
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
       const nextUser = next?.user.id ?? null
@@ -93,11 +115,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // nothing of the previous person's financial data in memory.
       if (event === 'SIGNED_OUT' || (previousUser.current && previousUser.current !== nextUser)) {
         clearSensitiveCache(client)
-        try {
-          localStorage.removeItem(ACTIVE_WORKSPACE_KEY)
-        } catch {
-          /* private mode */
-        }
+        remember(null)
       }
       previousUser.current = nextUser
       setSession(next)
@@ -137,6 +155,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const { data, error } = await supabase
         .from('workspace_members')
         .select('role, workspaces!inner(id, name, kind, created_by, created_at, updated_at)')
+        // The policy shows co-members' rows too: without this a family of three
+        // sees its workspace three times, with somebody else's role first.
+        .eq('user_id', userId!)
         .order('created_at', { ascending: true })
       if (error) throw error
       return (data ?? []).map((row) => {
@@ -156,6 +177,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [workspaces.data])
 
   const [activeId, setActiveId] = useState<string | null>(() => {
+    // Rina also has an empty personal workspace, and that one would open first.
+    if (isDemo) return HOME
     try {
       return localStorage.getItem(ACTIVE_WORKSPACE_KEY)
     } catch {
@@ -179,16 +202,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         cancelWorkspace(client, current)
         return id
       })
-      try {
-        localStorage.setItem(ACTIVE_WORKSPACE_KEY, id)
-      } catch {
-        /* private mode */
-      }
+      remember(id)
     },
     [client],
   )
 
   const signOut = useCallback(async () => {
+    if (isDemo) return leaveDemo()
     await supabase.auth.signOut()
     clearSensitiveCache(client)
   }, [client])
@@ -200,11 +220,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       email,
       approved,
       loading: !ready || (Boolean(userId) && access.isLoading),
-      error: access.error,
+      error: failed ?? access.error,
       refetchAccess: () => void access.refetch(),
       signOut,
     }),
-    [session, userId, email, approved, ready, access, signOut],
+    [session, userId, email, approved, ready, failed, access, signOut],
   )
 
   const workspaceValue = useMemo<WorkspaceValue>(

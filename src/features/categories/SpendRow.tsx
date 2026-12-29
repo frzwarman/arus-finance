@@ -33,9 +33,9 @@ export function SpendRow({
         <div className="mt-1.5 flex items-center gap-2">
           <span className="bg-surface-sunken h-1.5 flex-1 overflow-hidden rounded-full" aria-hidden>
             <span
-              className="block h-full rounded-full"
+              className="animate-fill block h-full rounded-full"
               style={{
-                width: `${Math.max(share, 2)}%`,
+                transform: `translateX(${Math.max(share, 2) - 100}%)`,
                 background: category ? categoryFill(category) : 'var(--color-pop-slate)',
               }}
             />

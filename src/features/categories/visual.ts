@@ -27,7 +27,7 @@ function hash(text: string): number {
   return Math.abs(h)
 }
 
-type CategoryLike = { name: string; kind: CategoryKind; icon: string | null; color: string | null }
+export type CategoryLike = { name: string; kind: CategoryKind; icon: string | null; color: string | null }
 
 /**
  * How a category is drawn: its chosen icon (else its kind's), a seeded tone or

@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMemo } from 'react'
 import { qk } from '@/app/query'
 import { INVITATION_COLUMNS, assertUpdated } from '@/lib/db'
 import { supabase } from '@/lib/supabase'
+import type { PopTone } from '@/components/ui/tile'
 import type { Invitation, MemberRole } from '@/types/database'
 
 export const ROLES: { value: MemberRole; label: string; blurb: string }[] = [
@@ -47,6 +49,31 @@ export function useMembers(workspaceId: string) {
         .sort((a, b) => a.email.localeCompare(b.email))
     },
   })
+}
+
+export type Person = { firstName: string; avatarUrl: string | null; tone: PopTone }
+
+const PERSON_TONES: PopTone[] = ['sky', 'coral', 'grape', 'sun', 'ocean', 'bubblegum']
+
+/**
+ * Who is who in a workspace, for the faces on its entries. Null while a person
+ * is alone in it: then nobody needs telling who wrote what.
+ */
+export function usePeople(workspaceId: string): Map<string, Person> | null {
+  const { data } = useMembers(workspaceId)
+  return useMemo(() => {
+    if (!data || data.length < 2) return null
+    return new Map(
+      data.map((m, i) => [
+        m.userId,
+        {
+          firstName: m.displayName?.trim().split(/\s+/)[0] || m.email.split('@')[0]!,
+          avatarUrl: m.avatarUrl,
+          tone: PERSON_TONES[i % PERSON_TONES.length]!,
+        },
+      ]),
+    )
+  }, [data])
 }
 
 /** Owner-only; the SELECT policy hides this list from everyone else. */

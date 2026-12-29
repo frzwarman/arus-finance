@@ -2,6 +2,7 @@ import { ArrowDownLeft, ArrowUpRight, Scale, type LucideIcon } from 'lucide-reac
 import type { ReactNode } from 'react'
 import { Money } from '@/components/money'
 import { cn } from '@/lib/utils'
+import { REACH } from './button'
 import { Skeleton } from './feedback'
 
 /**
@@ -35,7 +36,8 @@ const STAT_META: Record<'income' | 'expense' | 'net', { icon: LucideIcon; tile: 
 }
 
 /**
- * The money-in / money-out / net row used across pages. The figure stays in
+ * The money-in / money-out / net used across pages: a sum to read down on a
+ * phone, where three tiles cut long amounts, one strip on wider screens. The figure stays in
  * ink (amounts are text, not decoration); the tile and the sign carry the
  * meaning, and net always shows its sign so a deficit is never colour alone.
  */
@@ -62,28 +64,35 @@ export function StatTiles({
     },
   ]
   return (
-    <div className={cn('grid grid-cols-3 gap-2 sm:gap-3', className)}>
+    <div
+      className={cn(
+        'panel divide-line grid divide-y rounded-tile border md:grid-cols-3 md:divide-x md:divide-y-0',
+        className,
+      )}
+    >
       {items.map(({ key, label, value, sign }) => {
         const meta = STAT_META[key]
         return (
-          <div key={key} className="panel min-w-0 rounded-tile border p-3 sm:p-4">
-            <span className={cn('grid size-7 place-items-center rounded-lg', meta.tile)} aria-hidden>
+          <div key={key} className="flex min-w-0 items-center gap-3 px-4 py-1.5 md:py-3">
+            <span className={cn('grid size-7 shrink-0 place-items-center rounded-lg', meta.tile)} aria-hidden>
               <meta.icon className="size-4" strokeWidth={2.6} />
             </span>
-            <p className="text-ink-soft mt-2 text-xs font-semibold">{label}</p>
-            {loading || value === undefined ? (
-              <Skeleton className="mt-1 h-4 w-full max-w-24" />
-            ) : (
-              <p
-                className={cn(
-                  'text-ink tnum mt-0.5 text-[0.8125rem] leading-tight font-extrabold sm:text-base',
-                  key === 'net' && sign === '−' && 'text-expense',
-                )}
-              >
-                {sign}
-                <Money value={value} />
-              </p>
-            )}
+            <div className="flex min-w-0 flex-1 items-center justify-between gap-3 md:block">
+              <p className="text-ink-soft text-xs font-semibold">{label}</p>
+              {loading || value === undefined ? (
+                <Skeleton className="h-4 w-24 md:mt-1" />
+              ) : (
+                <p
+                  className={cn(
+                    'text-ink tnum text-sm leading-tight font-extrabold md:text-base',
+                    key === 'net' && sign === '−' && 'text-expense',
+                  )}
+                >
+                  {sign}
+                  <Money value={value} />
+                </p>
+              )}
+            </div>
           </div>
         )
       })}
@@ -120,6 +129,7 @@ export function ChipGroup<T extends string>({
             aria-pressed={selected}
             onClick={() => onChange(option.value)}
             className={cn(
+              REACH,
               'pressable inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-bold transition-colors',
               selected
                 ? 'bg-ink border-ink text-surface'

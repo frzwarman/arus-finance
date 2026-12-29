@@ -33,6 +33,7 @@ import { exportTransactions, type ExportFormat } from '@/features/transactions/e
 import { addMonths, formatDate, formatMonth, isIsoDate, monthRange } from '@/lib/dates'
 import { messageFor } from '@/lib/errors'
 import { formatCompact, formatIDR, percentOf } from '@/lib/money'
+import { cn } from '@/lib/utils'
 import { useMonthlySeries, useSpendingByCategory } from './api'
 
 type Preset = 'month' | 'quarter' | 'year' | 'custom'
@@ -58,6 +59,7 @@ function presetRange(preset: Exclude<Preset, 'custom'>, month: string) {
 }
 
 const TICK = { fill: 'var(--color-ink-soft)', fontSize: 12 }
+const CHART = 'relative h-60 sm:h-64 lg:h-auto lg:min-h-64 lg:flex-1'
 /** Heights for the loading bars, so the chart's placeholder looks like a chart. */
 const SKELETON_BARS = [55, 70, 45, 80, 60, 75, 50, 85, 65, 70, 40, 60]
 
@@ -188,8 +190,9 @@ export function ReportsPage() {
         <StatTiles income={totals.data?.income} expense={totals.data?.expense} loading={totals.isPending} />
       )}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <Card>
+      {/* Side by side, the chart is as tall as the list of categories beside it. */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <Card className="flex flex-col">
           <CardHeader className="flex-wrap">
             <div>
               <CardTitle>Monthly trend</CardTitle>
@@ -208,9 +211,9 @@ export function ReportsPage() {
               </div>
             )}
           </CardHeader>
-          <CardBody>
+          <CardBody className="flex flex-1 flex-col">
             {series.isPending ? (
-              <div className="flex h-60 items-end gap-1.5 pb-7 sm:h-64">
+              <div className={cn(CHART, 'flex items-end gap-1.5 pb-7')}>
                 {SKELETON_BARS.map((height, i) => (
                   <Skeleton key={i} className="flex-1" style={{ height: `${height}%` }} />
                 ))}
@@ -219,9 +222,11 @@ export function ReportsPage() {
               <ErrorState message={messageFor(series.error)} onRetry={() => void series.refetch()} />
             ) : (
               <>
-                <div className="h-60 sm:h-64">
-                  <ResponsiveContainer width="100%" height="100%">
+                <div className={CHART}>
+                  {/* Out of the flow, or its last height would hold the card open. */}
+                  <ResponsiveContainer width="100%" height="100%" className="absolute inset-0">
                     <BarChart
+                      aria-label="Monthly trend"
                       data={series.data}
                       barGap={2}
                       barCategoryGap="14%"
@@ -269,26 +274,29 @@ export function ReportsPage() {
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
-                {/* The chart's numbers, for screen readers. */}
-                <table className="sr-only">
-                  <caption>Income and expenses per month</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Month</th>
-                      <th scope="col">Income</th>
-                      <th scope="col">Expenses</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {series.data.map((row) => (
-                      <tr key={row.month}>
-                        <th scope="row">{formatMonth(row.month)}</th>
-                        <td>{formatIDR(row.income)}</td>
-                        <td>{formatIDR(row.expense)}</td>
+                {/* The chart's numbers, for screen readers. In a box: a table ignores the
+                    1px width of sr-only and would push the phone's page sideways. */}
+                <div className="sr-only">
+                  <table>
+                    <caption>Income and expenses per month</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Month</th>
+                        <th scope="col">Income</th>
+                        <th scope="col">Expenses</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {series.data.map((row) => (
+                        <tr key={row.month}>
+                          <th scope="row">{formatMonth(row.month)}</th>
+                          <td>{formatIDR(row.income)}</td>
+                          <td>{formatIDR(row.expense)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </>
             )}
           </CardBody>

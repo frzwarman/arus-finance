@@ -270,7 +270,9 @@ export function AccountDialog({
 
   async function onSubmit(values: FormValues) {
     setError(null)
-    const amount = parseAmountInput(values.opening_balance || '0')
+    // Empty or zero is a fine place to start. The parser is for entries, which never are.
+    const zero = /^(Rp)?\s*0*$/i.test(values.opening_balance.trim())
+    const amount = zero ? { ok: true as const, value: 0 } : parseAmountInput(values.opening_balance)
     if (!amount.ok) {
       form.setError('opening_balance', { message: amount.error })
       return

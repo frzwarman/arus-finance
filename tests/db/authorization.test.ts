@@ -225,6 +225,19 @@ describe('database authorization', () => {
       expect(after).toHaveLength(before.length)
     })
 
+    it("shows members each other's rows, so the app has to ask for its own", async () => {
+      const roles = (filter: string) =>
+        asUser(db, w.vera, async (d) =>
+          (await d.query<{ role: string }>(
+            `select role from public.workspace_members
+              where workspace_id = $1 and user_id::text like $2 order by created_at`,
+            [w.shared, filter],
+          )).rows.map((r) => r.role),
+        )
+      expect(await roles('%')).toEqual(['owner', 'editor', 'viewer'])
+      expect(await roles(w.vera.id)).toEqual(['viewer'])
+    })
+
     it('refuses to let an editor change membership roles', async () => {
       await asUser(db, w.bob, (d) =>
         d.query(

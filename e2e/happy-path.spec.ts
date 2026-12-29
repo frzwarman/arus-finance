@@ -125,7 +125,7 @@ test('a new member can set up their money and read it back', async ({ page }) =>
   await expect(page.getByText('Rp 2.750.000')).toBeVisible() // total balance
   await expect(page.getByText('Rp 2.000.000').first()).toBeVisible() // income (wallet + recent)
   await expect(page.getByText('Rp 250.000').first()).toBeVisible() // expenses
-  await expect(page.getByText('Rp 1.750.000')).toBeVisible() // net
+  await expect(page.getByText("You're up Rp 1.750.000")).toBeVisible() // net
 
   await page.getByRole('link', { name: 'Accounts' }).click()
   await expect(page.getByText('Rp 2.650.000')).toBeVisible() // Bank
@@ -134,7 +134,8 @@ test('a new member can set up their money and read it back', async ({ page }) =>
   // --- export --------------------------------------------------------------
   await page.getByRole('link', { name: 'Reports' }).click()
   const download = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export CSV' }).click()
+  await page.getByRole('button', { name: 'Export' }).click()
+  await page.getByRole('menuitem', { name: /CSV/ }).click()
   const file = await download
   expect(file.suggestedFilename()).toMatch(/^arus-.*\.csv$/)
 

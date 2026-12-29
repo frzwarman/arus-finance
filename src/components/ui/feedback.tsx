@@ -134,8 +134,8 @@ export function ProgressBar({
       className="bg-surface-sunken h-2.5 w-full overflow-hidden rounded-full"
     >
       <div
-        className={cn('h-full rounded-full transition-[width] duration-500 ease-swift', fills[tone])}
-        style={{ width: `${clamped}%` }}
+        className={cn('animate-fill h-full rounded-full transition-transform duration-500 ease-swift', fills[tone])}
+        style={{ transform: `translateX(${clamped - 100}%)` }}
       />
     </div>
   )

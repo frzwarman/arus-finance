@@ -8,8 +8,7 @@ import { cn } from '@/lib/utils'
 const CONTROL =
   'w-full rounded-control border border-line bg-surface-raised px-3 text-ink ' +
   'placeholder:text-ink-faint transition-colors ' +
-  'focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-accent ' +
-  'focus-visible:outline-offset-1 disabled:opacity-60 ' +
+  'focus:border-accent focus-visible:-outline-offset-1 disabled:opacity-60 ' +
   // 16px on mobile prevents iOS Safari's zoom-on-focus.
   'text-base sm:text-sm'
 

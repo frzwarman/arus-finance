@@ -65,7 +65,7 @@ export function CategoriesPage() {
   const expense = (categories.data ?? []).filter((c) => c.kind === 'expense')
 
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="space-y-4">
       <PageHeader
         title="Categories"
         subtitle="Categories are archived, never deleted, so past transactions keep their meaning."
@@ -112,57 +112,59 @@ export function CategoriesPage() {
         </Card>
       ) : null}
 
-      {([
-        ['Expense categories', expense],
-        ['Income categories', income],
-      ] as const).map(([title, rows]) =>
-        rows.length > 0 ? (
-          <Card key={title}>
-            <CardHeader className="justify-start pb-1">
-              <CardTitle>{title}</CardTitle>
-              <Badge>{rows.length}</Badge>
-            </CardHeader>
-            <CardBody>
-              <ul className="divide-line divide-y">
-                {rows.map((category) => {
-                  const visual = categoryVisual(category)
-                  return (
-                    <li key={category.id} className="flex items-center gap-3 py-2.5">
-                      <IconTile icon={visual.icon} tone={visual.tone} color={visual.color} />
-                      <div className="flex min-w-0 flex-1 items-center gap-2">
-                        <span className="text-ink truncate text-sm font-bold">{category.name}</span>
-                        {category.archived_at ? <Badge className="shrink-0">Archived</Badge> : null}
-                      </div>
-                      {canWrite ? (
-                        <span className="flex shrink-0 gap-1">
-                          <Button
-                            variant="ghost"
-                            size="iconSm"
-                            aria-label={`Edit ${category.name}`}
-                            onClick={() => setEditing(category)}
-                          >
-                            <Pencil aria-hidden />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="iconSm"
-                            aria-label={
-                              category.archived_at ? `Restore ${category.name}` : `Archive ${category.name}`
-                            }
-                            onClick={() => setArchiving(category)}
-                          >
-                            {category.archived_at ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
-                          </Button>
-                        </span>
-                      ) : null}
-                    </li>
-                  )
-                })}
-              </ul>
-            </CardBody>
-          </Card>
-        ) : null,
-      )}
+      <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
+        {([
+          ['Expense categories', expense],
+          ['Income categories', income],
+        ] as const).map(([title, rows]) =>
+          rows.length > 0 ? (
+            <Card key={title}>
+              <CardHeader className="justify-start pb-1">
+                <CardTitle>{title}</CardTitle>
+                <Badge>{rows.length}</Badge>
+              </CardHeader>
+              <CardBody>
+                <ul className="divide-line divide-y">
+                  {rows.map((category) => {
+                    const visual = categoryVisual(category)
+                    return (
+                      <li key={category.id} className="flex items-center gap-3 py-2.5">
+                        <IconTile icon={visual.icon} tone={visual.tone} color={visual.color} />
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                          <span className="text-ink truncate text-sm font-bold">{category.name}</span>
+                          {category.archived_at ? <Badge className="shrink-0">Archived</Badge> : null}
+                        </div>
+                        {canWrite ? (
+                          <span className="flex shrink-0 gap-1">
+                            <Button
+                              variant="ghost"
+                              size="iconSm"
+                              aria-label={`Edit ${category.name}`}
+                              onClick={() => setEditing(category)}
+                            >
+                              <Pencil aria-hidden />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="iconSm"
+                              aria-label={
+                                category.archived_at ? `Restore ${category.name}` : `Archive ${category.name}`
+                              }
+                              onClick={() => setArchiving(category)}
+                            >
+                              {category.archived_at ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
+                            </Button>
+                          </span>
+                        ) : null}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </CardBody>
+            </Card>
+          ) : null,
+        )}
+      </div>
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent

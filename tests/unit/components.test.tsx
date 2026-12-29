@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Wallet } from 'lucide-react'
 import { useState } from 'react'
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/dialog'
 import { Badge, EmptyState, ErrorState, ListSkeleton, ProgressBar } from '@/components/ui/feedback'
 import { AmountInput, Field } from '@/components/ui/field'
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu'
 import { TransactionRow } from '@/features/transactions/TransactionsPage'
 import type { Category, Transaction } from '@/types/database'
 
@@ -35,6 +36,34 @@ describe('ConfirmDialog', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onConfirm).not.toHaveBeenCalled()
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('gives the focus back when it closes, also to the button of a menu that is gone by then', async () => {
+    const user = userEvent.setup()
+    function Page() {
+      const [open, setOpen] = useState(false)
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Remove</button>
+          <Menu>
+            <MenuTrigger>More</MenuTrigger>
+            <MenuContent>
+              <MenuItem onSelect={() => setOpen(true)}>Delete</MenuItem>
+            </MenuContent>
+          </Menu>
+          <ConfirmDialog open={open} onOpenChange={setOpen} title="Sure?" body="" onConfirm={() => {}} />
+        </>
+      )
+    }
+    render(<Page />)
+    for (const [button, item] of [['Remove'], ['More', 'Delete']] as const) {
+      const opener = screen.getByRole('button', { name: button })
+      await user.click(opener)
+      if (item) await user.click(await screen.findByRole('menuitem', { name: item }))
+      await screen.findByRole('alertdialog')
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(opener).toHaveFocus())
+    }
   })
 
   it('runs the destructive action when confirmed', async () => {

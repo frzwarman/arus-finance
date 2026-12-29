@@ -14,6 +14,11 @@ const queryClient = createQueryClient()
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing #root element')
 
+// index.html is showing something: the router has to be ready too, or the first
+// frame of the app would be an empty one. Only Reports can take longer than
+// this, and it has a placeholder of its own.
+await Promise.race([router.load(), new Promise((done) => setTimeout(done, 150))])
+
 createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

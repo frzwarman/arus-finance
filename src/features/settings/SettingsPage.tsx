@@ -38,6 +38,7 @@ import { IconTile, type PopTone } from '@/components/ui/tile'
 import { useAccounts } from '@/features/accounts/api'
 import { useSession, useWorkspace } from '@/features/auth/session'
 import { formatTimestamp } from '@/lib/dates'
+import { isDemo } from '@/lib/demo'
 import { messageFor } from '@/lib/errors'
 import {
   useCreateQuickAddToken,
@@ -246,7 +247,7 @@ export function SettingsPage() {
             </CardBody>
           </Card>
 
-          {active && canWrite ? <QuickAddCard workspaceId={active.id} /> : null}
+          {active && canWrite && !isDemo ? <QuickAddCard workspaceId={active.id} /> : null}
         </div>
       </div>
 
@@ -257,10 +258,10 @@ export function SettingsPage() {
           className="pressable bg-expense-soft text-expense flex h-12 w-full items-center justify-center gap-2 rounded-full text-sm font-bold hover:brightness-[0.97] dark:hover:brightness-110"
         >
           <LogOut className="size-4" aria-hidden />
-          Sign out
+          {isDemo ? 'Leave the sample' : 'Sign out'}
         </button>
         <p className="text-ink-faint mt-2 text-center text-xs">
-          Signing out clears every cached figure from this browser.
+          {isDemo ? 'Nothing you changed here is kept.' : 'Signing out clears every cached figure from this browser.'}
         </p>
       </div>
     </div>

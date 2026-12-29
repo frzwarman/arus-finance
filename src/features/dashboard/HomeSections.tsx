@@ -1,3 +1,4 @@
+import type { UseQueryResult } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
   ArrowRight,
@@ -18,18 +19,20 @@ import type { ReactNode } from 'react'
 import { Money, TYPE_META, TypedAmount } from '@/components/money'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/card'
-import { EmptyState, ListSkeleton, ProgressBar, Skeleton } from '@/components/ui/feedback'
+import { EmptyState, ErrorState, ListSkeleton, ProgressBar, Skeleton } from '@/components/ui/feedback'
 import { IconTile, type PopTone } from '@/components/ui/tile'
 import type { AccountWithBalance } from '@/features/accounts/api'
 import { budgetState } from '@/features/budgets/state'
-import { SpendRow } from '@/features/categories/SpendRow'
 import { categoryVisual } from '@/features/categories/visual'
 import { STREAK_WINDOW_DAYS } from '@/features/transactions/api'
 import { TxIcon } from '@/features/transactions/TxIcon'
+import type { Person } from '@/features/workspaces/api'
 import { formatDayShort } from '@/lib/dates'
+import { messageFor } from '@/lib/errors'
 import { formatIDR, percentOf } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import type { Category, Transaction } from '@/types/database'
+import { MonthFlow } from './MonthFlow'
 
 type Spend = { categoryId: string; name: string; color: string | null; total: number }
 type Budget = { budgetId: string; categoryId: string; categoryName: string; amount: number; spent: number }
@@ -102,7 +105,7 @@ function InsightCard({
     >
       <div className="min-w-0 flex-1">
         <p className="text-ink text-[15px] leading-snug font-extrabold">{title}</p>
-        <p className="text-ink-soft mt-1 text-sm">{body}</p>
+        <p className="text-ink-soft mt-1 text-sm text-balance">{body}</p>
       </div>
       {art}
     </Link>
@@ -118,6 +121,7 @@ export function Insights({
   loading,
   streak,
   closedMonth,
+  when,
 }: {
   spending: Spend[] | undefined
   budgets: Budget[] | undefined
@@ -128,12 +132,14 @@ export function Insights({
   streak: { length: number; loggedToday: boolean } | undefined
   /** The month's name when looking back at a finished month, else null. */
   closedMonth: string | null
+  /** "this month", or "in Maret 2025" when looking at another one. */
+  when: string
 }) {
   if (loading) {
     return (
-      <div className="rail -mx-4 flex scroll-px-4 gap-3 overflow-x-auto px-4 lg:mx-0 lg:grid lg:grid-cols-2 lg:px-0">
+      <div className="rail -mx-4 flex scroll-px-4 gap-3 overflow-x-auto px-4 lg:mx-0 lg:grid lg:px-0 xl:grid-cols-2">
         {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-28 w-[78%] shrink-0 rounded-card sm:w-[46%] lg:w-auto lg:last:col-span-2" />
+          <Skeleton key={i} className="h-28 w-[78%] shrink-0 rounded-card sm:w-[46%] lg:h-24 lg:w-auto xl:last:col-span-2" />
         ))}
       </div>
     )
@@ -177,7 +183,7 @@ export function Insights({
         to="/reports"
         tone={visual?.tone ?? 'sun'}
         title={`${top.name} is your top spend`}
-        body={`${percentOf(top.total, totalSpend)}% of everything you spent this month.`}
+        body={`${percentOf(top.total, totalSpend)}% of everything you spent ${when}.`}
         art={visual ? <IconTile icon={visual.icon} tone={visual.tone} color={visual.color} /> : null}
       />,
     )
@@ -187,6 +193,7 @@ export function Insights({
     const over = budgets.filter((b) => budgetState(b.spent, b.amount) === 'over')
     const fine = budgets.filter((b) => budgetState(b.spent, b.amount) === 'ok').length
     const first = over[0]
+    const beyond = over.reduce((sum, b) => sum + b.spent - b.amount, 0)
     cards.push(
       <InsightCard
         key="budgets"
@@ -204,7 +211,9 @@ export function Insights({
         body={
           first ? (
             <>
-              Over by <Money value={first.spent - first.amount} /> so far.
+              Over by <Money value={beyond} />
+              {over.length > 1 ? ' in all' : ''}
+              {closedMonth ? '.' : ' so far.'}
             </>
           ) : (
             'Keep it up. Tap to see how much room is left.'
@@ -253,8 +262,8 @@ export function Insights({
             : net === 0
               ? 'What came in went out, to the rupiah.'
               : net > 0
-                ? 'More came in than went out this month.'
-                : 'More went out than came in this month.'
+                ? `More came in than went out ${when}.`
+                : `You spent more than you earned ${when}.`
       }
       art={
         income === 0 && expense === 0 ? (
@@ -271,7 +280,7 @@ export function Insights({
   )
 
   return (
-    <section aria-label="Insights" className="rail -mx-4 flex scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-2 lg:overflow-visible lg:px-0 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
+    <section aria-label="Insights" className="rail -mx-4 flex scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:grid lg:overflow-visible lg:px-0 xl:grid-cols-2 xl:[&>*:last-child:nth-child(odd)]:col-span-2">
       {cards}
     </section>
   )
@@ -286,11 +295,17 @@ export function RecentActivity({
   loading,
   categories,
   accountName,
+  people,
+  when,
+  canWrite,
 }: {
   rows: Transaction[] | undefined
   loading: boolean
   categories: Map<string, Category>
   accountName: Map<string, string>
+  people: Map<string, Person> | null
+  when: string
+  canWrite: boolean
 }) {
   return (
     <Card>
@@ -307,8 +322,8 @@ export function RecentActivity({
         {rows?.length === 0 ? (
           <EmptyState
             icon={TYPE_META.expense.icon}
-            title="Nothing recorded this month"
-            body="Tap the green plus to log income, an expense, or a transfer."
+            title={`Nothing recorded ${when}`}
+            body={canWrite ? 'Tap the green plus to log income, an expense, or a transfer.' : 'What the others write down shows up here.'}
           />
         ) : null}
         <ul className="space-y-1">
@@ -320,7 +335,7 @@ export function RecentActivity({
                 : (category?.name ?? 'Uncategorised')
             return (
               <li key={tx.id} className="flex items-center gap-3 py-1.5">
-                <TxIcon tx={tx} category={category} />
+                <TxIcon tx={tx} category={category} by={people?.get(tx.created_by)} />
                 <div className="min-w-0 flex-1">
                   <p className="text-ink truncate text-sm font-bold">{tx.payee || TYPE_META[tx.type].label}</p>
                   <p className="text-ink-soft truncate text-xs">
@@ -338,58 +353,65 @@ export function RecentActivity({
 }
 
 /* ------------------------------------------------------------------------ */
-/* Where it went: a ranked list, not a pie. Each row names its category, so */
-/* colour is decoration and never the only way to tell two apart.          */
+/* Where your money flows: the month falls out of the strip and parts into  */
+/* the places it went. Its height never changes, so nothing below it jumps. */
 /* ------------------------------------------------------------------------ */
 
-export function WhereItWent({
+export function FlowCard({
+  income,
   spending,
-  loading,
   categories,
+  monthName,
+  className,
 }: {
-  spending: Spend[] | undefined
-  loading: boolean
+  income: number | undefined
+  spending: UseQueryResult<Spend[]>
   categories: Map<string, Category>
+  monthName: string
+  className?: string
 }) {
-  const total = (spending ?? []).reduce((sum, s) => sum + s.total, 0)
-  const top = (spending ?? []).slice(0, 5)
-  const rest = (spending ?? []).slice(5).reduce((sum, s) => sum + s.total, 0)
+  const out = (spending.data ?? []).reduce((sum, s) => sum + s.total, 0)
+  const short = income === undefined ? 0 : out - income
+  const source = Math.max(income ?? 0, out)
+  const ready = income !== undefined && spending.data !== undefined
 
   return (
-    <Card>
-      <CardHeader className="items-baseline pb-3">
-        <CardTitle>Where it went</CardTitle>
-        {total > 0 ? <Money value={total} className="text-ink-soft text-sm font-bold" /> : null}
-      </CardHeader>
-      <CardBody>
-        {loading ? <ListSkeleton rows={3} /> : null}
-        {spending?.length === 0 ? (
-          <p className="text-ink-soft py-6 text-center text-sm">No spending yet this month.</p>
+    <Card className={cn('overflow-hidden', className)}>
+      <div className="band flex items-start justify-between gap-2 px-4 [--color-band-glow:transparent] pt-4 pb-3 text-sm font-semibold text-white sm:px-5">
+        <div>
+          <CardTitle className="text-white max-[24rem]:text-sm">Where your money flows</CardTitle>
+          <p>{ready && short > 0 ? <>Over by <Money value={short} /></> : monthName}</p>
+        </div>
+        {ready && source > 0 ? (
+          <p className="shrink-0 text-right">
+            <Money value={source} className="block text-[15px] font-extrabold" />
+            {short > 0 ? 'went out' : 'came in'}
+          </p>
         ) : null}
-        <ul className="space-y-3">
-          {top.map((s) => (
-            <SpendRow
-              key={s.categoryId}
-              name={s.name}
-              total={s.total}
-              share={percentOf(s.total, total)}
-              category={categories.get(s.categoryId)}
-            />
-          ))}
-          {rest > 0 ? (
-            <li className="text-ink-soft flex justify-between pl-12 text-sm">
-              <span>Everything else</span>
-              <Money value={rest} className="font-semibold" />
-            </li>
-          ) : null}
-        </ul>
-      </CardBody>
+      </div>
+      <div className="h-98 overflow-hidden lg:h-84">
+        {spending.error ? (
+          <div className="p-4 sm:p-5">
+            <ErrorState message={messageFor(spending.error)} onRetry={() => void spending.refetch()} />
+          </div>
+        ) : !ready ? (
+          <div className="px-4 sm:px-5">
+            <ListSkeleton rows={5} lead={false} />
+          </div>
+        ) : source === 0 ? (
+          <p className="text-ink-soft grid h-full place-items-center px-6 text-center text-sm">
+            Nothing has come in or gone out in {monthName}.
+          </p>
+        ) : (
+          <MonthFlow links income={income} spending={spending.data} categories={categories} className="h-full pr-2 pb-3 sm:pr-3" />
+        )}
+      </div>
     </Card>
   )
 }
 
 /* ------------------------------------------------------------------------ */
-/* Budgets preview: the three closest to their limit.                       */
+/* Budgets preview: the three closest to their limit, six on a wide screen. */
 /* ------------------------------------------------------------------------ */
 
 export function BudgetsPreview({
@@ -397,15 +419,17 @@ export function BudgetsPreview({
   loading,
   categories,
   canWrite,
+  monthName,
 }: {
   budgets: Budget[] | undefined
   loading: boolean
   categories: Map<string, Category>
   canWrite: boolean
+  monthName: string
 }) {
   const closest = [...(budgets ?? [])]
     .sort((a, b) => b.spent / Math.max(b.amount, 1) - a.spent / Math.max(a.amount, 1))
-    .slice(0, 3)
+    .slice(0, 6)
 
   return (
     <Card>
@@ -422,7 +446,7 @@ export function BudgetsPreview({
         {budgets?.length === 0 ? (
           <EmptyState
             icon={Target}
-            title="No budgets for this month"
+            title={`No budgets for ${monthName}`}
             body="Set a monthly limit per category to see progress here."
             action={
               canWrite ? (
@@ -434,13 +458,13 @@ export function BudgetsPreview({
           />
         ) : null}
         <ul className="space-y-4">
-          {closest.map((b) => {
+          {closest.map((b, i) => {
             const state = budgetState(b.spent, b.amount)
             const category = categories.get(b.categoryId)
             const visual = category ? categoryVisual(category) : null
             const pct = percentOf(b.spent, b.amount)
             return (
-              <li key={b.budgetId}>
+              <li key={b.budgetId} className={cn(i > 2 && 'max-lg:hidden')}>
                 <div className="flex items-center gap-3">
                   {visual ? (
                     <IconTile icon={visual.icon} tone={visual.tone} color={visual.color} size="sm" />
